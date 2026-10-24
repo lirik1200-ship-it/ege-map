@@ -12,7 +12,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-120.png" type="image/png" sizes="120x120">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-<style>#ege-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#FFFFFF;transition:opacity .45s ease}#ege-splash img{height:46px;width:auto;animation:egeSplash 1.2s ease-in-out infinite alternate}@keyframes egeSplash{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:none}}@media (prefers-color-scheme: dark){#ege-splash{background:#070B0B}}</style>
+<style>#ege-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#FFFFFF;transition:opacity .45s ease}#ege-splash img{height:46px;width:auto;animation:egeSplash 1.2s ease-in-out infinite alternate}@keyframes egeSplash{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:none}}#ege-splash .slow{display:none;max-width:340px;padding:0 20px;text-align:center;font:500 15px/1.45 system-ui,-apple-system,sans-serif;color:#45514F}#ege-splash.is-slow{align-content:center;gap:22px}#ege-splash.is-slow .slow{display:block}#ege-splash .slow b{display:block;margin-bottom:16px;font-size:22px;line-height:1.15;font-weight:800;letter-spacing:-.02em;color:#0C0C0A}#ege-splash .slow a{display:flex;align-items:center;justify-content:center;height:52px;margin-top:10px;border-radius:999px;font-size:16px;font-weight:700;text-decoration:none}#ege-splash .slow .go{background:#0C0C0A;color:#FFFFFF}#ege-splash .slow .demo{background:#E4FDFE;color:#0C0C0A}#ege-splash .slow i{display:block;margin-top:16px;font-style:normal;font-size:13px;color:#6F7B7A}@media (prefers-color-scheme: dark){#ege-splash{background:#070B0B}#ege-splash .slow,#ege-splash .slow i{color:#A9B4B3}#ege-splash .slow b{color:#FFFFFF}#ege-splash .slow .go{background:#00FDFF;color:#0C0C0A}}</style>
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ЕГЭ_Map">
@@ -47,7 +47,8 @@ window.YM_ID = 0;
 <script src="./support.js"></script>
 </head>
 <body>
-<div id="ege-splash" aria-hidden="true"><picture><source srcset="./logo-lockup-dark.svg" media="(prefers-color-scheme: dark)"><img src="./logo-lockup.svg" alt=""></picture></div>
+<div id="ege-splash"><picture><source srcset="./logo-lockup-dark.svg" media="(prefers-color-scheme: dark)"><img src="./logo-lockup.svg" alt="ЕГЭ_Map"></picture><div class="slow"><b>Учёт пробников ЕГЭ и ОГЭ для учителей</b><a class="go" href="./app.html?signup=1">Начать бесплатно</a><a class="demo" href="./app.html?demo=1">Посмотреть демо-класс</a><i>Страница ещё загружается — медленный интернет. Можно сразу начать.</i></div></div>
+<script>setTimeout(function(){var s=document.getElementById("ege-splash");if(s)s.className="is-slow";},1500);</script>
 <x-dc>
 <helmet>
 <link rel="stylesheet" href="./fonts/fonts.css">
@@ -75,6 +76,7 @@ window.YM_ID = 0;
   @keyframes caret { 0%, 49.9% { opacity: 1 } 50%, 100% { opacity: 0 } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important } }
   @media (min-width: 981px) { [data-m="mbar"] { display: none !important } }
+  @media (min-width: 981px) and (max-width: 1240px) { [data-m="navdemo"] { display: none !important } [data-m="navlinks"] { gap: 18px !important } [id="top"] { padding-left: 28px !important; padding-right: 28px !important } }
 
   /* ===== ТЁМНАЯ ТЕМА (по настройкам устройства) ===== */
   @media (prefers-color-scheme: dark) {
@@ -174,6 +176,7 @@ window.YM_ID = 0;
     [id="top"][id="top"] { flex-wrap: nowrap !important }
     [id="top"] > [data-m="navbtns"] { flex: 0 0 auto !important; order: 2 !important }
     [data-m="navbtns"] a { flex: 0 0 auto !important; height: 44px !important; padding: 0 18px !important; box-shadow: inset 0 0 0 1.5px rgba(12,12,10,.2) }
+    [id="top"] { gap: 12px !important; padding-left: 18px !important; padding-right: 18px !important }
 
     /* заголовки с жёсткой шириной/высотой из ручных правок */
     h1, h2, p { width: auto !important; height: auto !important; max-width: 100% !important }
@@ -197,6 +200,7 @@ window.YM_ID = 0;
   }
 
   @media (max-width: 640px) {
+    [data-m="navdemo"] { display: none !important }
     [style*="font-size: 62px"] { font-size: 33px !important; letter-spacing: -.03em !important }
     [style*="font-size: 46px"] { font-size: 30px !important }
     [style*="font-size: 40px"][style*="font-weight: 800"] { font-size: 26px !important }
@@ -243,7 +247,7 @@ window.YM_ID = 0;
     <div data-m="navbtns" style="display: flex; align-items: center; gap: 8px">
       <a data-m="navdemo" href="{{ demoUrl }}" style="display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 7px; border-radius: 999px; background: #E4FDFE; font-size: 14px; font-weight: 600" style-hover="background: #CFFBFC; color: #0C0C0A"><span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #00FDFF; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 700">11А</span>Демо-класс</a>
       <a href="{{ appUrl }}" style="display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 600" style-hover="background: #E4FDFE">Войти</a>
-      <a data-m="navcta" href="{{ appUrl }}" style="display: inline-flex; align-items: center; height: 42px; padding: 0 22px; border-radius: 999px; background: #0C0C0A; color: #FFFFFF; font-size: 14px; font-weight: 600" style-hover="background: #2C2C24; color: #FFFFFF">Начать бесплатно</a>
+      <a data-m="navcta" href="{{ signupUrl }}" style="display: inline-flex; align-items: center; height: 42px; padding: 0 22px; border-radius: 999px; background: #0C0C0A; color: #FFFFFF; font-size: 14px; font-weight: 600" style-hover="background: #2C2C24; color: #FFFFFF">Начать бесплатно</a>
     </div>
   </div>
 
@@ -261,11 +265,11 @@ window.YM_ID = 0;
           <p style="margin: 26px 0 0; font-size: 17.5px; line-height: 1.5; font-weight: 500; color: rgba(12,12,10,.72); max-width: 470px; text-wrap: pretty">Приложение для учителей и репетиторов, учеников и их родителей, которое помогает увидеть, как добиться лучшего результата на экзамене!&nbsp;</p>
 
           <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px">
-            <a href="#zayavka" style="display: inline-flex; align-items: center; gap: 14px; height: 56px; padding: 0 24px 0 28px; border-radius: 999px; color: #FFFFFF; font-size: 16px; font-weight: 600; width: 180px; background-color: #0C0C0A" style-hover="background: #2C2C24; color: #FFFFFF">
-              Связаться
+            <a href="{{ signupUrl }}" style="display: inline-flex; align-items: center; gap: 14px; height: 56px; padding: 0 24px 0 28px; border-radius: 999px; color: #FFFFFF; font-size: 16px; font-weight: 600; background-color: #0C0C0A" style-hover="background: #2C2C24; color: #FFFFFF">
+              Начать бесплатно
               <span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #D7F205; color: #0C0C0A; font-size: 14px">→</span>
             </a>
-            <a href="{{ appUrl }}" style="display: inline-flex; align-items: center; height: 56px; padding: 0 28px; border-radius: 999px; background: #FFFFFF; color: #0C0C0A; font-size: 16px; font-weight: 600; border: 1.5px solid rgba(12,12,10,.14)" style-hover="border-color: #0C0C0A; color: #0C0C0A">Открыть приложение</a>
+            <a href="#zayavka" style="display: inline-flex; align-items: center; height: 56px; padding: 0 28px; border-radius: 999px; background: #FFFFFF; color: #0C0C0A; font-size: 16px; font-weight: 600; border: 1.5px solid rgba(12,12,10,.14)" style-hover="border-color: #0C0C0A; color: #0C0C0A">Связаться</a>
           </div>
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 24px">
             <span style="flex: 0 0 100%; font-size: 13px; font-weight: 600; color: rgba(12,12,10,.66); margin-bottom: 2px">Предметы, поддерживаемые приложением:</span>
@@ -1380,7 +1384,7 @@ window.YM_ID = 0;
 
 <!-- ЛИПКАЯ ПАНЕЛЬ НА ТЕЛЕФОНЕ -->
 <div data-m="mbar" style="position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 50; display: flex; gap: 8px; padding: 7px; border-radius: 999px; background: rgba(255,255,255,.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 18px 40px -18px rgba(0,40,42,.55), 0 0 0 1px rgba(12,12,10,.08); transition: transform .35s ease, opacity .35s ease; transform: {{ barTr }}; opacity: {{ barO }}; pointer-events: {{ barPE }}">
-  <a href="{{ appUrl }}" style="flex: 1 1 0; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 999px; background: #0C0C0A; color: #FFFFFF; font-size: 14.5px; font-weight: 700; white-space: nowrap" style-hover="color: #FFFFFF">Попробовать бесплатно</a>
+  <a href="{{ signupUrl }}" style="flex: 1 1 0; display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 999px; background: #0C0C0A; color: #FFFFFF; font-size: 14.5px; font-weight: 700; white-space: nowrap" style-hover="color: #FFFFFF">Попробовать бесплатно</a>
   <a href="#tarify" style="flex: 0 0 auto; display: flex; align-items: center; justify-content: center; height: 48px; padding: 0 22px; border-radius: 999px; background: #00FDFF; color: #0C0C0A; font-size: 14.5px; font-weight: 700" style-hover="color: #0C0C0A">Тарифы</a>
 </div>
 
@@ -2016,7 +2020,7 @@ class Component extends DCLogic {
         note1: p[5] ? p[5] + " за место, до 30 июня" : "Все функции без ограничений",
         note2: p[5] ? "≈ " + Math.round(parseInt(p[5], 10) / 10) + " ₽ в месяц за ученика" : "",
         btn: p[0] === "free" ? "Начать бесплатно" : "Оплатить",
-        rec: rec, featured: p[0] === "standard", href: p[0] === "free" ? appBase : buyUrl(p[0]),
+        rec: rec, featured: p[0] === "standard", href: p[0] === "free" ? appBase + (appBase.indexOf("?") >= 0 ? "&" : "?") + "signup=1" : buyUrl(p[0]),
         bg: rec ? "#0C0C0A" : "#F5F7F8", fg: rec ? "#FFFFFF" : "#0C0C0A",
         ring: rec ? "0 30px 60px -34px rgba(0,40,42,.7)" : "0 0 0 1px rgba(12,12,10,.06)",
         btnBg: rec ? "#00FDFF" : "#0C0C0A", btnFg: rec ? "#0C0C0A" : "#FFFFFF"
@@ -2138,6 +2142,7 @@ class Component extends DCLogic {
       barO: st.bar && !st.open ? 1 : 0,
       barPE: st.bar && !st.open ? "auto" : "none",
       demoUrl: appBase + (appBase.indexOf("?") >= 0 ? "&" : "?") + "demo=1",
+      signupUrl: appBase + (appBase.indexOf("?") >= 0 ? "&" : "?") + "signup=1",
       offerUrl: appBase + (appBase.indexOf("?") >= 0 ? "&" : "?") + "legal=offer",
       privacyUrl: appBase + (appBase.indexOf("?") >= 0 ? "&" : "?") + "legal=privacy",
       consentUrl: appBase + (appBase.indexOf("?") >= 0 ? "&" : "?") + "legal=consent",

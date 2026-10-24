@@ -28,7 +28,6 @@
 <script src="./vendor/tailwind.js"></script>
 <script src="./vendor/chart.umd.min.js"></script>
 <script src="./vendor/supabase.js"></script>
-<script src="./vendor/html2pdf.bundle.min.js"></script>
 <link rel="preload" href="./fonts/ui-GolosText-cyrillic-721d01.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./fonts/golos.css">
 
@@ -50,6 +49,14 @@
 <style>
   html{scroll-behavior:smooth}
   body{background:#F2F4F3}
+  /* Шапка: предмет и экзамен в первом ряду только на широком экране, ниже 1280 px они во втором ряду вместе с меню */
+  @media (max-width:1279.98px){#subject-switch,#exam-switch{display:none!important}}
+  #mobile-nav button{min-height:40px}
+  /* Окна выше экрана прокручиваются, низ не прячется под плавающей кнопкой «Назад» */
+  body > .fixed.inset-0.z-\[9998\]{overflow-y:auto;align-items:flex-start;padding-bottom:88px}
+  body > .fixed.inset-0.z-\[9998\] > *{margin-top:auto;margin-bottom:auto}
+  /* 16 px в полях: иначе iPhone приближает страницу при фокусе */
+  @media (max-width:640px){input,select,textarea{font-size:16px!important}}
   /* Шрифт интерфейса задаётся переменными (Golos Text); цифры — табличные, чтобы столбцы не «плясали» */
   :root{--f-ui:'Golos Text';--f-head:'Golos Text';--f-num:'Golos Text'}
   .font-mono,.tnum,.entry-input{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
@@ -281,7 +288,7 @@ document.addEventListener("DOMContentLoaded",function(){
         <svg viewBox="-22 0 273 251" class="logo-sym w-11 h-11 shrink-0" role="img" aria-label="ЕГЭ_Map"><use href="#egm"></use></svg>
       </button>
       <div id="subject-switch" class="hidden relative"></div>
-      <nav id="main-nav" class="hidden md:flex items-center gap-1 text-sm"></nav>
+      <nav id="main-nav" class="hidden xl:flex items-center gap-1 text-sm"></nav>
       <div class="flex items-center gap-3">
         <div id="exam-switch" class="hidden items-center gap-0.5 p-0.5 rounded-xl bg-paper border border-gray-200"></div>
         <button type="button" id="calc-btn" data-open-calc class="auth-only items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-gray-200 hover:border-ink-900 text-ink-900 text-xs font-semibold transition" aria-haspopup="dialog">
@@ -292,10 +299,10 @@ document.addEventListener("DOMContentLoaded",function(){
         <button id="signout-btn" class="hidden text-xs font-semibold text-ink-500 hover:text-ink-900 transition">Выйти</button>
       </div>
     </div>
-    <div class="md:hidden max-w-6xl mx-auto px-5 pb-3 flex items-center gap-2">
+    <div class="xl:hidden max-w-6xl mx-auto px-5 pb-3 flex flex-wrap items-center gap-2">
       <div id="subject-switch-mobile" class="hidden relative shrink-0"></div>
       <div id="exam-switch-mobile" class="hidden items-center gap-0.5 p-0.5 rounded-xl bg-paper border border-gray-200 shrink-0"></div>
-      <div id="mobile-nav" class="flex gap-1 text-sm overflow-x-auto"></div>
+      <div id="mobile-nav" class="flex flex-wrap gap-1 text-sm basis-full sm:basis-auto"></div>
     </div>
   </header>
 
@@ -2745,8 +2752,8 @@ function renderChrome(){
       : `px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap ${active?"bg-brand-50 text-brand-600":"text-ink-500 hover:text-ink-900"}`;
         return `<button data-nav="${id}" ${active?'aria-current="page"':""} class="${cls}">${l}</button>`;
   }).join("");
-  // На телефоне меню прокручивается вбок, поэтому «Тарифы» ставим первыми — иначе кнопка окажется за краем экрана
-  const mobileItems=[...items.filter(i=>i[0]==="screen-pricing"),...items.filter(i=>i[0]!=="screen-pricing")];
+  // Меню ниже 1280 px переносится на вторую строку, поэтому порядок тот же, что на широком экране
+  const mobileItems=items;
   const htmlFor = sel => showNav ? navHtml(sel==="#mobile-nav"?mobileItems:items) : "";
   ["#main-nav","#mobile-nav"].forEach(sel=>{
     const el=$(sel); if(!el) return;
@@ -2766,13 +2773,13 @@ function route(id){
   if(id==="screen-auth") renderAuth();
   if(id==="screen-legal") renderLegal();
   showScreen(id);
-  window.scrollTo({top:0});
+  window.scrollTo({top:0,behavior:"instant"});
 }
 function openLegal(tab){
   state.legalTab=tab||"offer";
   renderLegal();
   showScreen("screen-legal");
-  window.scrollTo({top:0});
+  window.scrollTo({top:0,behavior:"instant"});
 }
 document.querySelectorAll(".legal-link").forEach(b=>b.onclick=()=>openLegal(b.dataset.legal));
 renderFooterLinks();
@@ -2832,7 +2839,7 @@ function switchExam(id){
 $("#logo-btn").onclick=()=>{
   if(state.mode==="teacher") route("screen-list");
   else if(state.mode==="share") return;
-  else window.scrollTo({top:0});
+  else window.scrollTo({top:0,behavior:"instant"});
 };
 
 async function boot(){
@@ -2875,6 +2882,11 @@ async function boot(){
     }
     const {data:{session},error}=await db.auth.getSession();
     if(error) throw new Error("Не удалось проверить сессию: "+error.message);
+    if(params.get("signup")){
+      if(!session) authMode="signup";
+      params.delete("signup");
+      history.replaceState(null,"",location.pathname+(params.toString()?"?"+params:"")+location.hash);
+    }
     if(!session){
       setMode("auth");
       renderAuth();
@@ -3563,6 +3575,21 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeCalc(); });
 let authMode="login";
 let authStage=null;
 let authEmail="";
+let authPass="";
+try{ const m=sessionStorage.getItem("ege-auth-mode"); if(m==="signup"||m==="login") authMode=m; authEmail=sessionStorage.getItem("ege-auth-email")||""; }catch(e){}
+// Ответы Supabase Auth приходят по-английски — переводим понятные учителю случаи
+function authErrorRu(m){
+  m=String(m||"");
+  const wait=m.match(/after (\d+) seconds/i);
+  if(wait) return `Письмо уже отправлено. Повторно отправить можно через ${wait[1]} с — проверьте почту и папку «Спам».`;
+  if(/rate limit/i.test(m)) return "Слишком много попыток подряд. Подождите минуту и попробуйте снова.";
+  if(/invalid format|validate email|invalid email/i.test(m)) return "Проверьте адрес почты: похоже, в нём опечатка (нужен вид name@school.ru).";
+  if(/invalid login credentials/i.test(m)) return "Неверная почта или пароль.";
+  if(/password should be/i.test(m)) return "Пароль слишком короткий: нужно не меньше 8 символов.";
+  if(/already registered|already exists/i.test(m)) return "Эта почта уже зарегистрирована — войдите или восстановите пароль.";
+  if(/fetch|network|failed to/i.test(m)) return "Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.";
+  return m;
+}
 let authTimer=null;
 
 // Живой пример на странице входа: три вкладки, сами сменяются, под курсором замирают
@@ -3661,7 +3688,7 @@ function renderAuth(){
 
   $("#screen-auth").innerHTML=`
     <div class="max-w-6xl mx-auto mt-2 sm:mt-6 mb-8 grid lg:grid-cols-[1.12fr_1fr] gap-4">
-        <div id="auth-hero" class="auth-rise relative rounded-[34px] bg-route-500 text-ink-900 p-7 sm:p-10 overflow-hidden">
+        <div id="auth-hero" class="auth-rise order-2 lg:order-1 relative rounded-[34px] bg-route-500 text-ink-900 p-7 sm:p-10 overflow-hidden">
           <svg viewBox="0 0 400 220" class="absolute -right-10 bottom-0 w-[460px] max-w-none h-auto opacity-30 pointer-events-none" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="auth-draw" style="--len:620" d="M0 190C40 110 70 70 100 78c28 8 22 72 52 76 38 6 72-96 108-90 26 4 6 62 40 70 30 8 62-40 100-110"></path></svg>
 
           <span class="relative inline-flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[.08em] px-3 py-1.5 rounded-full bg-white/60">
@@ -3699,7 +3726,7 @@ function renderAuth(){
           </div>
         </div>
 
-        <div class="auth-rise bg-white rounded-[34px] shadow-lift p-7 sm:p-10" style="animation-delay:.08s">
+        <div id="auth-form" class="auth-rise order-1 lg:order-2 bg-white rounded-[34px] shadow-lift p-7 sm:p-10" style="animation-delay:.08s">
           <h2 class="font-display font-extrabold text-xl mb-1">Вход для преподавателя</h2>
           <p class="text-sm text-ink-500 mb-6">Ученики открывают свои результаты по личной ссылке, вход им не нужен.</p>
 
@@ -3723,9 +3750,9 @@ function renderAuth(){
 
           <div class="grid grid-cols-2 gap-2 mb-4 p-1 rounded-2xl bg-brand-50">
             <button type="button" data-auth-mode="login"
-              class="auth-tab px-3 py-2 rounded-xl text-[13px] font-bold transition ${authMode==="login"?"bg-paper text-ink-900 shadow-sm":"text-ink-500 hover:text-ink-900"}">Вход</button>
+              class="auth-tab px-3 py-3 rounded-xl text-[13px] font-bold transition ${authMode==="login"?"bg-paper text-ink-900 shadow-sm":"text-ink-500 hover:text-ink-900"}">Вход</button>
             <button type="button" data-auth-mode="signup"
-              class="auth-tab px-3 py-2 rounded-xl text-[13px] font-bold transition ${authMode==="signup"?"bg-paper text-ink-900 shadow-sm":"text-ink-500 hover:text-ink-900"}">Регистрация</button>
+              class="auth-tab px-3 py-3 rounded-xl text-[13px] font-bold transition ${authMode==="signup"?"bg-paper text-ink-900 shadow-sm":"text-ink-500 hover:text-ink-900"}">Регистрация</button>
           </div>
           ${authMode==="signup"?`<p class="text-[12px] text-ink-700 bg-accent-50 border border-accent-200 rounded-xl px-3 py-2.5 mb-4 leading-relaxed">Бесплатный доступ на <b>3 учеников</b> сразу после подтверждения почты.</p>`:""}
 
@@ -3744,28 +3771,28 @@ function renderAuth(){
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
             </div>
-            ${authMode==="signup"?`<div class="mt-2 flex items-center gap-2"><div class="flex-1 h-1.5 rounded-full bg-gray-100 overflow-hidden"><div id="auth-pw-bar" class="h-full rounded-full bg-gray-300 transition-all duration-300" style="width:0"></div></div><span id="auth-pw-hint" class="text-[11px] text-ink-500 w-28 text-right">минимум 8 символов</span></div>`:""}
+            ${authMode==="signup"?`<div class="mt-2 flex items-center gap-2"><div class="flex-1 h-1.5 rounded-full bg-gray-100 overflow-hidden"><div id="auth-pw-bar" class="h-full rounded-full bg-gray-300 transition-all duration-300" style="width:0"></div></div><span id="auth-pw-hint" class="text-[11px] text-ink-500 whitespace-nowrap text-right">минимум 8 символов</span></div>`:""}
           </div>
 
           <div class="space-y-3 mb-5">
-            <label class="flex items-start gap-2.5 cursor-pointer">
+            <label class="flex items-start gap-3 py-1 cursor-pointer">
               <input id="consent-offer" type="checkbox" ${preChecked?"checked":""}
-                class="consent-box mt-0.5 w-4 h-4 rounded border-gray-300 text-ink-900 focus:ring-ink-900 shrink-0">
+                class="consent-box mt-0.5 w-5 h-5 rounded border-gray-300 text-ink-900 focus:ring-ink-900 shrink-0">
               <span class="text-[12px] text-ink-700 leading-relaxed">
-                Принимаю условия <button type="button" data-open-legal="offer" class="font-semibold text-ink-900 hover:text-route-700 underline">публичной оферты</button>
+                Принимаю условия <a href="?legal=offer" data-open-legal="offer" class="font-semibold text-ink-900 hover:text-route-700 underline">публичной оферты</a>
               </span>
             </label>
-            <label class="flex items-start gap-2.5 cursor-pointer">
+            <label class="flex items-start gap-3 py-1 cursor-pointer">
               <input id="consent-privacy" type="checkbox" ${preChecked?"checked":""}
-                class="consent-box mt-0.5 w-4 h-4 rounded border-gray-300 text-ink-900 focus:ring-ink-900 shrink-0">
+                class="consent-box mt-0.5 w-5 h-5 rounded border-gray-300 text-ink-900 focus:ring-ink-900 shrink-0">
               <span class="text-[12px] text-ink-700 leading-relaxed">
-                Даю <button type="button" data-open-legal="consent" class="font-semibold text-ink-900 hover:text-route-700 underline">согласие на обработку моих персональных данных</button>
-                и подтверждаю, что ознакомлен(а) с <button type="button" data-open-legal="privacy" class="font-semibold text-ink-900 hover:text-route-700 underline">политикой обработки персональных данных</button>.
+                Даю <a href="?legal=consent" data-open-legal="consent" class="font-semibold text-ink-900 hover:text-route-700 underline">согласие на обработку моих персональных данных</a>
+                и подтверждаю, что ознакомлен(а) с <a href="?legal=privacy" data-open-legal="privacy" class="font-semibold text-ink-900 hover:text-route-700 underline">политикой обработки персональных данных</a>.
               </span>
             </label>
           </div>
 
-          <button id="auth-submit" class="w-full px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition disabled:opacity-40 disabled:cursor-not-allowed" ${preChecked?"":"disabled"}>${authMode==="signup"?"Зарегистрироваться":"Войти"}</button>
+          <button id="auth-submit" class="w-full min-h-[48px] px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition disabled:opacity-60 ${preChecked?"":"opacity-60"}">${authMode==="signup"?"Зарегистрироваться":"Войти"}</button>
           <p id="auth-msg" class="text-xs text-rose-600 mt-3"></p>
           ${authMode==="signup"?`<p class="text-[11px] text-ink-500 mt-3 leading-relaxed">Минимальная длина пароля — 8 символов. После регистрации придёт письмо со ссылкой подтверждения, без неё вход не сработает.</p>`:`<button type="button" id="auth-forgot" class="mt-3 text-xs text-ink-500 hover:text-ink-900 underline">Забыли пароль?</button>`}
           <div class="mt-5 pt-5 border-t border-gray-100 text-xs text-ink-500 leading-relaxed">
@@ -3777,11 +3804,16 @@ function renderAuth(){
 
     </div>`;
 
+  // анимация появления — только при первом показе, при переключении вкладок экран не должен «мигать»
+  if(renderAuth.shown) $("#screen-auth").querySelectorAll(".auth-rise").forEach(el=>el.classList.remove("auth-rise"));
+  renderAuth.shown=true;
   const boxes=[...$("#screen-auth").querySelectorAll(".consent-box")];
   const btn=$("#auth-submit");
   startAuthDemo();
   const emailEl=$("#auth-email"), passEl=$("#auth-password");
-  emailEl.oninput=()=>{ authEmail=emailEl.value; };
+  passEl.value=authPass;
+  emailEl.oninput=()=>{ authEmail=emailEl.value; try{ sessionStorage.setItem("ege-auth-email",authEmail); }catch(e){} };
+  passEl.addEventListener("input",()=>{ authPass=passEl.value; });
   $("#auth-eye").onclick=e=>{
     const show=passEl.type==="password"; passEl.type=show?"text":"password";
     e.currentTarget.setAttribute("aria-pressed",show); e.currentTarget.setAttribute("aria-label",show?"Скрыть пароль":"Показать пароль");
@@ -3795,14 +3827,16 @@ function renderAuth(){
     pwBar.className="h-full rounded-full transition-all duration-300 "+(!ok?"bg-rose-400":score>=3?"bg-emerald-500":"bg-accent-600");
     $("#auth-pw-hint").textContent=!n?"минимум 8 символов":!ok?"ещё "+(8-n):score>=3?"надёжный":"нормальный";
   });
-  const syncBtn=()=>{ btn.disabled=!boxes.every(b=>b.checked); };
+  // кнопка всегда нажимается: если чего-то не хватает, под ней появится подсказка
+  const syncBtn=()=>{ btn.classList.toggle("opacity-60",!boxes.every(b=>b.checked)); };
   boxes.forEach(b=>b.onchange=syncBtn);
 
   $("#screen-auth").querySelectorAll("[data-open-legal]").forEach(b=>{
-    b.onclick=()=>openLegal(b.dataset.openLegal);
+    b.onclick=e=>{ e.preventDefault(); openLegal(b.dataset.openLegal); };
   });
   $("#screen-auth").querySelectorAll(".auth-tab").forEach(b=>b.onclick=()=>{
     authMode=b.dataset.authMode;
+    try{ sessionStorage.setItem("ege-auth-mode",authMode); }catch(e){}
     renderAuth();
   });
   $("#screen-auth").querySelectorAll(".stage-btn").forEach(b=>b.onclick=()=>{
@@ -3818,39 +3852,42 @@ function renderAuth(){
   };
 
   const submit=async()=>{
-    if(btn.disabled) return;
+    if(btn.disabled) return;   // запрос уже идёт — повторное нажатие игнорируем
     const email=$("#auth-email").value.trim(), password=$("#auth-password").value;
     const msg=$("#auth-msg");
-    if(!email||!password){ msg.textContent="Введите почту и пароль"; return; }
-    if(!boxes.every(b=>b.checked)){ msg.textContent="Отметьте согласие с офертой и политикой"; return; }
     msg.className="text-xs text-rose-600 mt-3";
+    const say=t=>{ msg.textContent=t; msg.scrollIntoView({block:"nearest"}); };
+    if(!email||!password){ say(!email&&!password?"Введите почту и пароль":!email?"Введите почту":"Введите пароль"); return; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ say("Проверьте адрес почты: похоже, в нём опечатка (нужен вид name@school.ru)."); return; }
+    if(!boxes.every(b=>b.checked)){ say(!boxes[0].checked&&!boxes[1].checked?"Отметьте обе галочки: согласие с офертой и с обработкой данных":!boxes[0].checked?"Отметьте галочку согласия с офертой":"Отметьте галочку согласия на обработку данных"); return; }
 
     if(authMode==="signup"){
-      if(password.length<8){ msg.textContent="Пароль должен быть не короче 8 символов"; return; }
-      btn.textContent="Регистрируем…";
+      if(password.length<8){ say("Пароль должен быть не короче 8 символов"); return; }
+      btn.disabled=true; btn.textContent="Регистрируем…";
       const {data,error}=await db.auth.signUp({
         email,password,
         options:{emailRedirectTo:location.origin+location.pathname}
       });
-      btn.textContent="Зарегистрироваться";
-      if(error){ msg.textContent="Не удалось зарегистрироваться: "+error.message; return; }
+      btn.disabled=false; btn.textContent="Зарегистрироваться";
+      if(error){ say(authErrorRu(error.message)); return; }
       consentStore.save(email);
       if(data.session){
         applyExam(SUBJECTS[startSubject].exams[authStage==="oge"?1:0]);
         msg.textContent=""; boot(); return;
       }
-      msg.className="text-xs text-emerald-600 mt-3 leading-relaxed";
-      msg.textContent="Письмо отправлено на "+email+". Откройте ссылку из письма, затем вернитесь и войдите. Если письма нет — проверьте папку «Спам».";
+      msg.className="mt-4 rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 leading-relaxed";
+      msg.innerHTML=`<b class="block text-base mb-1">Проверьте почту</b>Мы отправили письмо на <b>${escHtml(email)}</b>. Откройте ссылку из письма — после неё откроется ваш кабинет. Если письма нет пару минут, загляните в «Спам».`;
+      msg.scrollIntoView({block:"center",behavior:"smooth"});
       return;
     }
 
-    btn.textContent="Проверяем…";
+    btn.disabled=true; btn.textContent="Проверяем…";
     const {error}=await db.auth.signInWithPassword({email,password});
-    btn.textContent="Войти";
+    btn.disabled=false; btn.textContent="Войти";
     if(error){
-      msg.textContent=/Email not confirmed/i.test(error.message)
+      say(/Email not confirmed/i.test(error.message)
         ? "Почта не подтверждена. Откройте ссылку из письма, которое мы отправили при регистрации."
-        : "Не удалось войти: "+error.message;
+        : authErrorRu(error.message));
       return;
     }
     consentStore.save(email);
@@ -3945,7 +3982,7 @@ function renderEmptyCabinet(student){
       ${botConnectMarkup(student,true)}
       <div class="mt-6">${authorCardMarkup()}</div>
     </div>`;
-  window.scrollTo({top:0});
+  window.scrollTo({top:0,behavior:"instant"});
 }
 
 function authorCardMarkup(){
@@ -4002,8 +4039,10 @@ function renderStudentList(){
           Работа начинается с класса или группы: 11А, поток 2027, группа Пн-Ср. Внутри класса вы заводите
           учеников по кодам вида 11А-07, а статистика считается по каждому классу отдельно.
         </p>
-        <button id="first-class" class="px-5 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition">Создать класс</button>
-          <button id="show-demo" class="px-5 py-2.5 rounded-full bg-white border border-gray-200 hover:border-brand-500 text-sm font-semibold transition">Посмотреть на примере</button>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button id="first-class" class="min-h-[48px] px-6 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition">Создать класс</button>
+          <button id="show-demo" class="min-h-[48px] px-5 py-2.5 rounded-full bg-white border border-gray-200 hover:border-brand-500 text-sm font-semibold transition">Посмотреть на примере</button>
+        </div>
       </div>`;
     $("#first-class").onclick=()=>openClassEditor(null);
     $("#show-demo").onclick=()=>{ activateDemo(); renderStudentList(); };
@@ -4051,7 +4090,7 @@ function renderStudentList(){
         const g=classKeyTitle(studentClassKey(st));
         return `
         <div class="bg-white rounded-2xl shadow-soft hover:shadow-lift border border-transparent hover:border-brand-100 p-5 transition-all duration-200">
-          <div class="flex items-start justify-between gap-3 mb-4">
+          <div data-student-head="${escAttr(st.id)}" class="flex items-start justify-between gap-3 mb-4 cursor-pointer">
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-mono font-bold text-base leading-snug bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md">${escHtml(st.code)}</span>
@@ -4081,9 +4120,9 @@ function renderStudentList(){
                 <option value="" ${!st.classId?"selected":""}>${escHtml(GROUP_NONE)}</option>
               </select>
             </label>
-            <button data-settings="${escAttr(st.id)}" class="student-settings px-2.5 py-1 rounded-lg bg-paper hover:bg-brand-50 hover:text-brand-600 text-xs font-semibold transition">Изменить код</button>
-            ${st.shareToken?`<button data-share="${escAttr(st.shareToken)}" class="share-btn text-xs font-semibold text-route-700 border border-route-500 rounded-full px-3 py-1 transition hover:bg-route-tint">Ссылка ученику</button>`:""}
-            <button data-drop="${escAttr(st.id)}" class="drop-student ml-auto w-7 h-7 rounded-lg text-rose-400 hover:text-white hover:bg-rose-500 transition grid place-items-center text-sm font-bold" title="Удалить ученика">×</button>
+            <button data-settings="${escAttr(st.id)}" class="student-settings min-h-[36px] px-3 py-1 rounded-lg bg-paper hover:bg-brand-50 hover:text-brand-600 text-xs font-semibold transition">Изменить код</button>
+            ${st.shareToken?`<button data-share="${escAttr(st.shareToken)}" class="share-btn min-h-[36px] text-xs font-semibold text-route-700 border border-route-500 rounded-full px-3 py-1 transition hover:bg-route-tint">Ссылка ученику</button>`:""}
+            <button data-drop="${escAttr(st.id)}" class="drop-student ml-auto w-9 h-9 rounded-lg text-rose-400 hover:text-white hover:bg-rose-500 transition grid place-items-center text-sm font-bold" title="Удалить ученика">×</button>
           </div>`:""}
         </div>`;}).join("")}
     </div>
@@ -4168,9 +4207,10 @@ function renderStudentList(){
     <p id="list-msg" class="text-xs mt-3"></p>`;
 
   $("#screen-list").querySelectorAll(".student-card").forEach(c=>c.onclick=()=>openStudent(c.dataset.student));
+  $("#screen-list").querySelectorAll("[data-student-head]").forEach(c=>c.onclick=()=>openStudent(c.dataset.studentHead));
   $("#screen-list").querySelectorAll(".student-settings").forEach(b=>b.onclick=()=>openStudentEditor(b.dataset.settings));
   $("#screen-list").querySelectorAll(".class-tab").forEach(b=>b.onclick=()=>{
-    state.currentClass=b.dataset.tabKey; renderStudentList(); window.scrollTo({top:0});
+    state.currentClass=b.dataset.tabKey; renderStudentList(); window.scrollTo({top:0,behavior:"instant"});
   });
   $("#search").oninput=e=>{state.filter=e.target.value;renderStudentList();$("#search").focus();};
 
@@ -4213,7 +4253,7 @@ function renderStudentList(){
     destroyCharts();
     renderEntry(b.dataset.entryFor);
     showScreen("screen-entry");
-    window.scrollTo({top:0});
+    window.scrollTo({top:0,behavior:"instant"});
   });
 
   $("#screen-list").querySelectorAll(".drop-student").forEach(b=>b.onclick=async()=>{
@@ -4355,7 +4395,7 @@ function openDemoStudent(id){
   destroyCharts();
   renderDashboard(student,true,true);
   showScreen("screen-student");
-  window.scrollTo({top:0});
+  window.scrollTo({top:0,behavior:"instant"});
 }
 
 /* --- Создание и переименование класса --- */
@@ -4369,6 +4409,7 @@ function openClassEditor(classId){
       <p class="text-sm text-ink-500 mb-4 leading-relaxed">Название видите только вы. Подойдёт 11А, группа Пн-Ср или поток 2027.</p>
       <input id="class-name" value="${escAttr(cls?cls.name:"")}" maxlength="${CLASS_MAX}" placeholder="${EXAMS[state.exam].grade==="9 класс"?"9А":"11А"}"
         class="w-full px-4 py-2.5 rounded-xl bg-paper border border-gray-200 text-sm focus:border-brand-500 outline-none transition">
+      <div class="text-[11px] text-ink-500 mt-1 text-right"><span id="class-count">${cls?cls.name.length:0}</span> / ${CLASS_MAX}</div>
       ${cls?`<p class="text-xs text-ink-500 mt-3">Класс относится к предмету «${escHtml(EXAMS[cls.exam].subject)}», ${escHtml(EXAMS[cls.exam].label.replace(" · литература",""))}. Сменить это нельзя, создайте отдельный класс.</p>`
            :`<p class="text-xs text-ink-500 mt-3">Класс создаётся для предмета «${escHtml(EXAMS[state.exam].subject)}», ${escHtml(EXAMS[state.exam].label.replace(" · литература",""))}, ${escHtml(EXAMS[state.exam].grade)}. Для другого предмета или экзамена сначала переключите вкладку в шапке.</p>`}
       <div class="flex gap-2 mt-4">
@@ -4380,18 +4421,23 @@ function openClassEditor(classId){
   document.body.appendChild(modal);
   const input=modal.querySelector("#class-name");
   input.focus();
+  input.addEventListener("input",()=>{
+    const cnt=modal.querySelector("#class-count"); cnt.textContent=input.value.length;
+    cnt.parentElement.classList.toggle("text-rose-600",input.value.length>=CLASS_MAX);
+  });
   modal.querySelector("#class-close").onclick=()=>modal.remove();
   modal.onclick=e=>{if(e.target===modal)modal.remove();};
 
   const save=async()=>{
     const btn=modal.querySelector("#class-save"), msg=modal.querySelector("#class-msg");
+    if(btn.disabled) return;
     const name=input.value.trim();
     const err=validateClassName(name);
     if(err){ msg.textContent=err; return; }
     if(!cls && state.classes.some(c=>c.name.toLowerCase()===name.toLowerCase())){
       msg.textContent=`Класс «${name}» по этому предмету уже есть — выберите другое название, чтобы не путать их в списках.`; return;
     }
-    btn.textContent="Сохраняем…";
+    btn.textContent="Сохраняем…"; btn.disabled=true;
     try{
       if(cls){ await api.renameClass(cls.id,name); }
       else{
@@ -4401,7 +4447,7 @@ function openClassEditor(classId){
       await reloadData();
       modal.remove();
       renderStudentList();
-    }catch(e){ msg.textContent=e.message; btn.textContent=cls?"Сохранить":"Создать"; }
+    }catch(e){ msg.textContent=e.message; btn.textContent=cls?"Сохранить":"Создать"; btn.disabled=false; }
   };
   modal.querySelector("#class-save").onclick=save;
   input.onkeydown=e=>{ if(e.key==="Enter") save(); };
@@ -4486,13 +4532,23 @@ function openStudentEditor(studentId){
   };
 }
 
+// Короткое всплывающее сообщение сверху экрана
+function flashToast(text,ms){
+  const t=document.createElement("div");
+  t.setAttribute("role","status");
+  t.className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] max-w-md w-[calc(100%-2rem)] rounded-2xl bg-ink-900 text-white text-sm text-center leading-relaxed px-5 py-3 shadow-lift";
+  t.textContent=text; document.body.appendChild(t);
+  setTimeout(()=>t.remove(),ms||4500);
+}
 function openAddStudents(){
   const free=state.plan.limit-state.allStudents.length;
   const preselect=(state.currentClass!=="all"&&state.currentClass!==NO_CLASS)?state.currentClass:"";
   // начало кода подставляем из названия класса, чтобы коды сразу были осмысленными
   const presetClass=preselect?classById(preselect):null;
-  const rawPrefix=(presetClass?presetClass.name:"").replace(/\s+/g,"").slice(0,6);
-  const defaultPrefix=(rawPrefix?rawPrefix+"-":"К-");
+  // из названия убираем то, что код не допускает (длинные слова, лишние символы), иначе автокоды не составятся
+  const rawPrefix=(presetClass?presetClass.name:"").replace(/[^A-Za-zА-Яа-яЁё0-9\-_.\/]/g,"")
+    .replace(/[A-Za-zА-Яа-яЁё]{4,}/g,m=>m.slice(0,3)).replace(/^[^A-Za-zА-Яа-яЁё0-9]+/,"").slice(0,6);
+  const defaultPrefix=(rawPrefix&&!validateCode(rawPrefix+"-01"))?rawPrefix+"-":"К-";
   const modal=document.createElement("div");
   modal.className="fixed inset-0 z-[9998] bg-ink-900/40 backdrop-blur-sm flex items-center justify-center p-5";
   modal.innerHTML=`
@@ -4599,18 +4655,25 @@ function openAddStudents(){
     modal.querySelector("#codes-input").value=buildCodes().join("\n");
   };
 
-  const saveCodes=async(raw,btn)=>{
+  const sayErr=text=>{
     const msg=modal.querySelector("#codes-msg");
+    msg.className="text-sm mt-4 text-rose-600 font-semibold"; msg.textContent=text;
+    msg.scrollIntoView({block:"nearest"});
+  };
+  const seatsText=n=>`${n} ${plural(n,"место","места","мест")}`;
+  const saveCodes=async(raw,btn)=>{
+    if(btn.disabled) return;
     const classId=modal.querySelector("#add-class").value||null;
     const existing=new Set(state.students.map(s=>s.code.toLowerCase()));
 
     for(const code of raw){
       const err=validateCode(code);
-      if(err){ msg.className="text-xs mt-4 text-rose-600"; msg.textContent=`«${code}» — ${err}`; return; }
+      if(err){ sayErr(`«${code}» — ${err}`); return; }
     }
     const codes=raw.filter(c=>!existing.has(c.toLowerCase()));
-    if(!codes.length){ msg.className="text-xs mt-4 text-rose-600"; msg.textContent="Новых кодов в списке нет"; return; }
-    if(codes.length>free){ msg.className="text-xs mt-4 text-rose-600"; msg.textContent=`На тарифе свободно только ${free} ${plural(free,"место","места","мест")}`; return; }
+    const skipped=raw.filter(c=>existing.has(c.toLowerCase()));
+    if(!codes.length){ sayErr(skipped.length?`Эти коды уже есть: ${skipped.join(", ")}`:"Новых кодов в списке нет"); return; }
+    if(codes.length>free){ sayErr(free>0?`Свободно только ${seatsText(free)}, а в списке ${codes.length}. Уберите лишние коды или смените тариф в разделе «Тарифы».`:"Свободных мест на тарифе нет. Освободите место или смените тариф в разделе «Тарифы»."); return; }
 
     const prevText=btn.textContent;
     btn.disabled=true; btn.textContent="Сохраняем…";
@@ -4618,25 +4681,25 @@ function openAddStudents(){
       await api.addStudents(codes.map(code=>({code,classId})));
       await reloadData();
       state.currentClass=classId||NO_CLASS;
+      modal.remove();
       renderStudentList();
-      msg.className="text-xs mt-4 text-emerald-600";
-      msg.textContent=`Добавлено: ${codes.length} в «${classKeyTitle(classId||NO_CLASS)}»`;
-      const ta=modal.querySelector("#codes-input"); if(ta) ta.value="";
+      window.scrollTo({top:0,behavior:"instant"});
+      flashToast(`Добавлено: ${codes.length} ${plural(codes.length,"ученик","ученика","учеников")} в «${classKeyTitle(classId||NO_CLASS)}».`+
+        (skipped.length?` Уже были и пропущены: ${skipped.join(", ")}.`:"")+` Дальше нажмите «Внести пробник» рядом с кодом.`);
+      return;
     }catch(err){
-      msg.className="text-xs mt-4 text-rose-600";
-      msg.textContent=/limit|лимит/i.test(err.message)?"Достигнут лимит тарифа, освободите место или смените тариф":err.message;
+      sayErr(/limit|лимит/i.test(err.message)?"Достигнут лимит тарифа, освободите место или смените тариф":err.message);
     }
     btn.disabled=false; btn.textContent=prevText;
   };
 
   modal.querySelector("#quick-add").onclick=e=>{
-    const count=Math.max(1,Math.min(Math.max(free,1),parseInt(modal.querySelector("#quick-count").value,10)||1));
-    const codes=buildCodesFrom(defaultPrefix,count);
-    if(!codes.length){
-      const msg=modal.querySelector("#codes-msg");
-      msg.className="text-xs mt-4 text-rose-600"; msg.textContent="Не получилось составить коды — введите их вручную";
-      return;
-    }
+    const raw=modal.querySelector("#quick-count").value.trim(), n=Number(raw);
+    if(free<1){ sayErr("Свободных мест на тарифе нет. Освободите место или смените тариф в разделе «Тарифы»."); return; }
+    if(!raw||!Number.isInteger(n)||n<1){ sayErr(`Укажите целое число от 1 до ${free}`); return; }
+    if(n>free){ sayErr(`Свободно ${seatsText(free)} — добавить ${n} не получится. Укажите не больше ${free} или смените тариф в разделе «Тарифы».`); return; }
+    const codes=buildCodesFrom(defaultPrefix,n);
+    if(!codes.length){ sayErr("Не получилось составить коды — нажмите «Ввести свои коды» и впишите их вручную"); return; }
     saveCodes(codes,e.currentTarget);
   };
 
@@ -4664,7 +4727,7 @@ function renderGroup(){
 
   const bindGroupTabs=()=>{
     $("#screen-group").querySelectorAll(".class-tab").forEach(b=>b.onclick=()=>{
-      state.currentClass=b.dataset.tabKey; destroyCharts(); renderGroup(); window.scrollTo({top:0});
+      state.currentClass=b.dataset.tabKey; destroyCharts(); renderGroup(); window.scrollTo({top:0,behavior:"instant"});
     });
   };
 
@@ -4723,7 +4786,7 @@ function renderGroup(){
       </div>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-2 mb-6">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 mb-6">
       <div class="bg-white rounded-2xl shadow-soft p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
         <h2 class="font-display font-bold text-lg mb-4">Динамика класса</h2>
         <div class="h-56"><canvas id="group-dynamics" role="img" aria-label="Динамика среднего балла класса по пробникам"></canvas></div>
@@ -4734,7 +4797,7 @@ function renderGroup(){
       </div>
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-2 mb-6">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 mb-6">
       <div class="bg-white rounded-2xl shadow-soft p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
         <div class="flex items-baseline justify-between gap-3 mb-4">
           <h2 class="font-display font-bold text-lg">Зоны роста класса</h2>
@@ -5173,7 +5236,7 @@ function openStudent(id){
   state.currentStudent=student;
   renderDashboard(student,false);
   showScreen("screen-student");
-  window.scrollTo({top:0});
+  window.scrollTo({top:0,behavior:"instant"});
 }
 
 function renderDashboard(student,readOnly,demo){
@@ -5234,7 +5297,7 @@ function renderDashboard(student,readOnly,demo){
   if(!readOnly||demo){
     $("#back-btn").onclick=()=>route("screen-list");
     const entryBtn=$("#entry-for-btn");
-    if(entryBtn) entryBtn.onclick=()=>{destroyCharts();renderEntry(student.id);showScreen("screen-entry");window.scrollTo({top:0});};
+    if(entryBtn) entryBtn.onclick=()=>{destroyCharts();renderEntry(student.id);showScreen("screen-entry");window.scrollTo({top:0,behavior:"instant"});};
   }
   if(s) $("#report-btn").onclick=()=>openReport(student,s,fc,weakest,essay);
 
@@ -5294,8 +5357,10 @@ function forecastMarkup(fc){
       </div>
       <div class="bg-brand-50 rounded-xl p-4">
         <div class="text-xs text-brand-700 mb-2">Если проработать топ-3 темы</div>
-        <div class="font-mono font-bold text-2xl tnum text-brand-700">${isOge?`${fc.potentialPrimary} → ${SCORE_WORD} ${fc.potentialSecondary}`:fc.potentialSecondary}</div>
-        <div class="text-xs text-brand-700 mt-2">расчёт исходит из того, что тема закрывается на ${Math.round(FORECAST.recoveryRate*100)}%, а не полностью</div>
+        ${fc.top3&&fc.top3.length?`<div class="font-mono font-bold text-2xl tnum text-brand-700">${isOge?`${fc.potentialPrimary} → ${SCORE_WORD} ${fc.potentialSecondary}`:fc.potentialSecondary}</div>
+        <div class="text-xs text-brand-700 mt-2">расчёт исходит из того, что тема закрывается на ${Math.round(FORECAST.recoveryRate*100)}%, а не полностью</div>`
+        :`<div class="font-mono font-bold text-2xl tnum text-brand-700">—</div>
+        <div class="text-xs text-brand-700 mt-2">появится после второго пробника: слабые темы видны, когда задание решалось хотя бы ${FORECAST.minAttempts} раза</div>`}
       </div>
       <div class="bg-paper rounded-xl p-4">
         <div class="text-xs text-ink-500 mb-2">Самый низкий процент за задание</div>
@@ -5485,7 +5550,7 @@ function historyMarkup(student,report,readOnly,classKey){
     <div class="p-5 sm:p-6 pb-4 flex flex-wrap items-baseline justify-between gap-3">
       <div>
         <h2 class="font-display font-bold text-lg">История баллов</h2>
-        <p class="text-xs text-ink-500 mt-1">Наведите на номер задания, чтобы увидеть, что повторить${readOnly?"":", а на процент — сравнение с классом"}</p>
+        <p class="text-xs text-ink-500 mt-1">Наведите или нажмите на номер задания, чтобы увидеть, что повторить${readOnly?"":", а на процент — сравнение с классом"}</p>
       </div>
       <div class="flex items-center gap-3 text-[11px] text-ink-500">
         <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-emerald-100 border border-emerald-200"></span>максимум</span>
@@ -5918,7 +5983,17 @@ function scopeReportCss(css){
     return ".rep-root "+x;
   }).join(",")+"{");
 }
+function loadHtml2pdf(){
+  if(window.html2pdf) return Promise.resolve();
+  if(loadHtml2pdf.p) return loadHtml2pdf.p;
+  return loadHtml2pdf.p=new Promise(res=>{
+    const sc=document.createElement("script"); sc.src="./vendor/html2pdf.bundle.min.js";
+    sc.onload=()=>res(); sc.onerror=()=>{ loadHtml2pdf.p=null; res(); };
+    document.head.appendChild(sc);
+  });
+}
 async function renderHtmlStringToPdf(full,filename){
+  await loadHtml2pdf();
   if(!window.html2pdf) throw new Error("Библиотека для PDF не загрузилась — проверьте подключение к интернету и обновите страницу");
   const styleMatch=full.match(/<style>([\s\S]*?)<\/style>/);
   const bodyMatch=full.match(/<body>([\s\S]*?)<\/body>/);
@@ -6070,7 +6145,7 @@ function renderEntry(preselectId){
           </label>
           <label class="block">
             <span class="text-xs uppercase tracking-wide text-ink-500">Дата пробника</span>
-            <input id="entry-date" type="date" value="${today}"
+            <input id="entry-date" type="date" value="${today}" max="${today}"
               class="mt-1.5 w-full px-4 py-2.5 rounded-xl bg-paper border border-gray-200 text-sm focus:border-brand-500 outline-none transition">
           </label>
         </div>
@@ -6091,7 +6166,7 @@ function renderEntry(preselectId){
           <b>Обнуляющие критерии.</b> По правилам оценивания некоторые критерии обнуляют другие. Вам ничего считать не нужно:
           приложение само поставит нули и заблокирует эти поля (серые клетки).
           Например, если за ${escHtml(z.trigger)} «${escHtml(z.title)}» ${z.cond}, то ${escHtml(z.names)} автоматически ${z.one?"станет":"станут"} 0.
-          Наведите на серую клетку — увидите причину.
+          Наведите или нажмите на серую клетку — увидите причину.
         </div>`:""; })()}
         <div class="grid grid-cols-[repeat(auto-fill,minmax(66px,1fr))] gap-2">
           ${CRITERIA_KEYS.map(k=>`
@@ -6228,7 +6303,11 @@ function renderEntry(preselectId){
   inputs.forEach((inp,i)=>{
     inp.addEventListener("input",()=>{
       const max=+inp.max, v=toNumber(inp.value);
-      if(v!==null&&v>max) inp.value=max;
+      const cellName=inp.dataset.task?`задание ${inp.dataset.task}`:`критерий ${inp.dataset.criterion}`;
+      const warn=t=>{ const m=$("#entry-msg"); if(m) m.innerHTML=`<span class="text-amber-700">${escHtml(t)}</span>`; };
+      if(inp.value!==""&&(v===null||v<0||!Number.isInteger(v))){ inp.value=""; warn(`За ${cellName} — только целое число от 0 до ${max}`); }
+      else if(v!==null&&v>max){ inp.value=max; warn(`За ${cellName} максимум ${max} ${plural(max,"балл","балла","баллов")} — поставлено ${max}`); }
+      else{ const m0=$("#entry-msg"); if(m0&&m0.querySelector(".text-amber-700")) m0.textContent=""; }
       refresh(); saveDraft(); applyEssayLocks();
       if(inp.value!==""){
         inp.classList.add("cell-filled");
@@ -6236,7 +6315,10 @@ function renderEntry(preselectId){
       }else{
         inp.classList.remove("cell-filled","cell-glow");
       }
-      if(inp.value!==""&&String(inp.value).length>=String(max).length&&inputs[i+1]) inputs[i+1].focus();
+      if(inp.value!==""&&String(inp.value).length>=String(max).length&&inputs[i+1]){
+        // в следующей клетке выделяем значение: новая цифра заменит его, а не допишется к нему
+        inputs[i+1].focus(); try{ inputs[i+1].select(); }catch(e){}
+      }
     });
     inp.addEventListener("animationend",()=>inp.classList.remove("cell-glow"));
     inp.addEventListener("keydown",e=>{
@@ -6259,40 +6341,79 @@ function renderEntry(preselectId){
   const toImport=$("#to-import");
   if(toImport) toImport.onclick=()=>route("screen-import");
 
+  // Окно на странице вместо confirm(): системные окна подавляются во встроенных браузерах соцсетей
+  const askEmpty=n=>new Promise(resolve=>{
+    const modal=document.createElement("div");
+    modal.className="fixed inset-0 z-[9998] bg-ink-900/40 backdrop-blur-sm flex items-center justify-center p-5";
+    modal.setAttribute("role","dialog"); modal.setAttribute("aria-modal","true");
+    modal.innerHTML=`
+      <div class="bg-white rounded-2xl shadow-lift max-w-md w-full p-6">
+        <h2 class="font-display font-extrabold text-xl mb-2">Не все клетки заполнены</h2>
+        <p class="text-sm text-ink-500 leading-relaxed mb-5">Пустых клеток: <b class="text-ink-900">${n}</b>. В стандартном варианте пустая клетка засчитывается как 0 баллов. Если ученик писал не все задания, сохраните работу как набор заданий: пустые клетки не попадут в статистику.</p>
+        <div class="flex flex-col gap-2">
+          <button data-ans="zero" class="min-h-[46px] px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition">Засчитать пустые как 0 и сохранить</button>
+          <button data-ans="set" class="min-h-[46px] px-4 py-2.5 rounded-full bg-white border border-gray-200 hover:border-ink-900 text-sm font-semibold transition">Сохранить как набор заданий</button>
+          <button data-ans="" class="min-h-[44px] px-4 py-2 rounded-full text-ink-500 hover:text-ink-900 text-sm font-semibold transition">Вернуться к вводу</button>
+        </div>
+      </div>`;
+    let done=false;
+    const finish=v=>{ if(done) return; done=true; obs.disconnect(); modal.remove(); resolve(v); };
+    const obs=new MutationObserver(()=>{ if(!modal.isConnected) finish(""); });
+    modal.querySelectorAll("[data-ans]").forEach(b=>b.onclick=()=>finish(b.dataset.ans));
+    modal.onclick=e=>{ if(e.target===modal) finish(""); };
+    document.body.appendChild(modal);
+    obs.observe(document.body,{childList:true});
+    modal.querySelector("[data-ans]").focus();
+  });
+
   if(canEdit) $("#entry-save").onclick=async e=>{
     const btn=e.currentTarget, msg=$("#entry-msg");
+    if(btn.dataset.busy) return;   // двойное нажатие не создаёт второго окна и второй записи
+    btn.dataset.busy="1";
+    try{ await saveEntry(btn,msg); } finally { delete btn.dataset.busy; }
+  };
+  const saveEntry=async(btn,msg)=>{
     const studentId=$("#entry-student").value, date=$("#entry-date").value;
     if(!studentId){ msg.innerHTML=`<span class="text-rose-600">Выберите код ученика</span>`; return; }
     if(!date){ msg.innerHTML=`<span class="text-rose-600">Укажите дату пробника</span>`; return; }
+    if(date>isoDate(new Date())){ msg.innerHTML=`<span class="text-rose-600">Дата пробника в будущем (${escHtml(date.split("-").reverse().join("."))}) — проверьте её</span>`; return; }
     const d=collect();
     if(!Object.keys(d.results).length&&!Object.keys(d.essay).length){
       msg.innerHTML=`<span class="text-rose-600">Заполните хотя бы одно задание</span>`; return;
     }
-    const isSet=entryMode==="set";
+    let isSet=entryMode==="set";
     if(!isSet){
       // Стандартный вариант: пустая клетка — задание не решено, засчитываем 0
       const empty=inputs.filter(i=>i.value===""&&!i.disabled);
       if(empty.length){
-        const ok=confirm(`Не заполнено ${empty.length} ${plural(empty.length,"поле","поля","полей")}. В стандартном варианте они будут засчитаны как 0 баллов.\n\nЕсли ученик писал не все задания, нажмите «Отмена» и выберите «Набор заданий».`);
-        if(!ok) return;
-        empty.forEach(i=>{ if(i.dataset.task) d.results[i.dataset.task]=0; else d.essay[i.dataset.criterion]=0; });
+        const ans=await askEmpty(empty.length);
+        if(!ans){ btn.focus(); return; }
+        if(ans==="set"){ entryMode="set"; applyMode(); saveDraft(); isSet=true; }
+        else empty.forEach(i=>{ if(i.dataset.task) d.results[i.dataset.task]=0; else d.essay[i.dataset.criterion]=0; });
       }
     }
     const comment=$("#entry-comment").value.trim();
-    btn.textContent="Сохраняем…";
+    btn.textContent="Сохраняем…"; btn.disabled=true;
     try{
       await api.saveExam(studentId,date,d.results,d.essay,comment,isSet);
       await reloadData();
       const st=state.students.find(x=>x.id===studentId);
       const ex=st?st.exams.find(x=>x.key===date):null;
-      msg.innerHTML=!ex ? `<span class="text-emerald-600">Сохранено.</span>`
-        : ex.isSet ? `<span class="text-emerald-600">Сохранено — ${escHtml(st.code)}, ${escHtml(ex.fullLabel)}, ${ex.primary} из ${ex.setMax} баллов.</span>`
-        : `<span class="text-emerald-600">Сохранено — ${escHtml(st.code)}, ${escHtml(ex.fullLabel)}, ${ex.primary} первичных, ${escHtml(SCORE_WORD)} ${escHtml(ex.scoreText)}.</span>`;
+      const what=!ex ? "" : ex.isSet ? ` — ${escHtml(st.code)}, ${escHtml(ex.fullLabel)}, ${ex.primary} из ${ex.setMax} баллов`
+        : ` — ${escHtml(st.code)}, ${escHtml(ex.fullLabel)}, ${ex.primary} ${plural(ex.primary,"первичный балл","первичных балла","первичных баллов")}, ${escHtml(SCORE_WORD)} ${escHtml(ex.scoreText)}`;
+      msg.innerHTML=`<div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 leading-relaxed">
+        <b>Сохранено</b>${what}.
+        ${st?`<button type="button" id="entry-open-student" class="mt-3 w-full min-h-[46px] px-4 py-2.5 rounded-full bg-ink-900 hover:bg-black text-white text-sm font-bold transition">Открыть разбор ${escHtml(st.code)} →</button>
+        <span class="block text-xs text-emerald-800 mt-2">Или внесите следующий пробник — форма уже очищена.</span>`:""}
+      </div>`;
+      const openBtn=$("#entry-open-student");
+      if(openBtn) openBtn.onclick=()=>openStudent(studentId);
+      msg.scrollIntoView({block:"nearest",behavior:"smooth"});
       if(st&&ex) notifyBot(st,date);
       inputs.forEach(i=>{i.value="";i.classList.remove("cell-filled","cell-glow");}); refresh(); applyEssayLocks(); clearDraft();
       $("#entry-comment").value=""; $("#comment-wrap").classList.add("hidden"); $("#comment-toggle").textContent="+ Добавить комментарий к пробнику";
     }catch(err){ msg.innerHTML=`<span class="text-rose-600">${escHtml(err.message)}</span>`; }
-    btn.textContent="Сохранить пробник";
+    btn.textContent="Сохранить пробник"; btn.disabled=false;
   };
 
   applyMode();
@@ -7039,7 +7160,15 @@ function bindTooltips(root){
     el.addEventListener("mouseleave",hideTooltip);
     el.addEventListener("focus",showTooltip);
     el.addEventListener("blur",hideTooltip);
+    // ввод в клетку внутри подсказки — подсказку убираем, чтобы не закрывала соседние клетки
+    el.addEventListener("focusin",e=>{ if(e.target!==el) hideTooltip(); });
   });
+}
+// на сенсорном экране подсказка сама исчезает через несколько секунд
+if(window.matchMedia&&matchMedia("(hover: none)").matches){
+  let ttTimer=null;
+  new MutationObserver(()=>{ clearTimeout(ttTimer); if(tooltipEl.classList.contains("is-visible")) ttTimer=setTimeout(hideTooltip,3500); })
+    .observe(tooltipEl,{attributes:true,attributeFilter:["class"]});
 }
 window.addEventListener("scroll",hideTooltip,true);
 window.addEventListener("resize",hideTooltip);
@@ -7067,9 +7196,9 @@ function installBackNavigation(){
 
   const btn=document.createElement("button");
   btn.type="button";
-  btn.className="hidden fixed left-1/2 -translate-x-1/2 bottom-4 z-[9999] h-14 pl-5 pr-7 rounded-full bg-ink-900 text-white text-base font-bold shadow-lift flex items-center gap-3";
+  btn.className="hidden fixed left-3 bottom-3 z-[9999] h-11 pl-1.5 pr-4 rounded-full bg-ink-900/90 text-white text-sm font-bold shadow-lift flex items-center gap-2";
   btn.style.marginBottom="env(safe-area-inset-bottom)";
-  btn.innerHTML=`<span class="grid place-items-center w-8 h-8 rounded-full bg-white text-ink-900 text-lg leading-none">←</span><span>Назад</span>`;
+  btn.innerHTML=`<span class="grid place-items-center w-8 h-8 rounded-full bg-white text-ink-900 text-base leading-none">←</span><span>Назад</span>`;
   document.body.appendChild(btn);
   const label=btn.querySelector("span:last-child");
   const toSite=()=>state.mode==="demo"&&state.screen==="screen-list"&&!openModals().length;
@@ -7084,7 +7213,7 @@ function installBackNavigation(){
     const show=n>0||sub||toSite();
     label.textContent=toSite()?"Назад на сайт":"Назад";
     btn.classList.toggle("hidden",!show);
-    document.body.style.paddingBottom=show?"96px":"";
+    document.body.style.paddingBottom=show?"64px":"";
   };
   new MutationObserver(syncBtn).observe(document.body,{childList:true});
 
