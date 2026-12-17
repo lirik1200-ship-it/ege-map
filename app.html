@@ -232,22 +232,11 @@ body.theme-v2:not(.on-auth) main .bg-amber-50.rounded-2xl,body.theme-v2:not(.on-
 body.theme-v2:not(.on-auth) main .bg-amber-50.rounded-2xl button{background:#D7F205;border-color:#D7F205;color:#0C0C0A;border-radius:999px;text-decoration:none}
 body.theme-v2:not(.on-auth) main .bg-amber-50.rounded-2xl button:hover{background:#C3E600}
 </style>
-<script>
-document.addEventListener("DOMContentLoaded",function(){
-  document.body.classList.add("theme-v2");
-  var tag=function(){["#screen-list","#screen-group","#screen-student","#screen-entry","#screen-account","#screen-import"].forEach(function(id){
-    var s=document.querySelector(id);if(!s)return;
-    var h=s.querySelector(":scope > .items-end.justify-between, :scope > div > .items-end.justify-between");
-    if(h&&!h.classList.contains("th-hero"))h.classList.add("th-hero");
-    var a=s.querySelector(":scope > div > h1.font-display");
-    if(id==="#screen-account"&&a&&!a.classList.contains("th-hero")){a.classList.add("th-hero");a.style.display="block"}
-  })};
-  new MutationObserver(tag).observe(document.querySelector("main"),{childList:true,subtree:true});tag();
-});
-</script>
 </head>
 
-<body class="font-sans text-ink-900 antialiased">
+<!-- Классы темы задаём сразу в разметке. При добавлении th-hero через MutationObserver
+     WebKit может пропустить стили Tailwind для только что открытого экрана. -->
+<body class="theme-v2 font-sans text-ink-900 antialiased">
 <div id="ege-splash" aria-hidden="true"><picture><source srcset="./logo-lockup-dark.svg" media="(prefers-color-scheme: dark)"><img src="./logo-lockup.svg" alt=""></picture></div>
 
 <svg width="0" height="0" style="position:absolute;opacity:0;pointer-events:none" aria-hidden="true">
@@ -3167,7 +3156,7 @@ function renderAccount(){
   const ringTone=pct>=80?"acc-ring-lime":"acc-ring-cyan";
   $("#screen-account").innerHTML=`
     <div class="max-w-5xl mx-auto space-y-5">
-      <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="th-hero flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 class="font-display font-extrabold text-2xl tracking-tight">Личный кабинет</h1>
           <p class="text-sm text-ink-500 mt-1">${escHtml(state.email||"")}</p>
@@ -3289,7 +3278,7 @@ function renderAccount(){
     $("#signout-btn").classList.add("hidden");
     $("#screen-account").innerHTML=`
       <div class="max-w-xl mx-auto bg-white rounded-2xl shadow-soft p-8 text-center mt-6">
-        <h1 class="font-display font-extrabold text-xl mb-2">Аккаунт удалён</h1>
+        <h1 class="th-hero font-display font-extrabold text-xl mb-2">Аккаунт удалён</h1>
         <p class="text-sm text-ink-500 leading-relaxed mb-6">Все данные аккаунта удалены с сервера. Резервные копии стираются в течение 14 дней. Спасибо, что пользовались сервисом.</p>
         <a href="${escAttr(SITE_URL)}" class="inline-block px-5 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition">На сайт</a>
       </div>`;
@@ -4050,7 +4039,7 @@ function renderStudentList(){
   }
 
   $("#screen-list").innerHTML=`
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
+    <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-5">
       <div>
         <h1 class="font-display font-extrabold text-2xl tracking-tight">${escHtml(classKeyTitle(state.currentClass))}</h1>
         <p class="text-sm text-ink-500 mt-1">
@@ -4747,7 +4736,7 @@ function renderGroup(){
 
   $("#screen-group").innerHTML=`
     ${groupTabs}
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+    <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
         <h1 class="font-display font-extrabold text-2xl tracking-tight">${escHtml(classKeyTitle(state.currentClass))}</h1>
       </div>
@@ -5253,7 +5242,7 @@ function renderDashboard(student,readOnly,demo){
   $("#screen-student").innerHTML=`
     ${(readOnly&&!demo)?"":`<button id="back-btn" class="inline-flex items-center gap-2 text-sm text-ink-500 hover:text-brand-600 mb-5 transition"><span class="text-base leading-none">←</span> Все ученики</button>`}
 
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+    <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
         <h1 class="font-display font-extrabold text-3xl tracking-tight font-mono bg-accent-500 text-ink-900 inline-block px-2.5 py-0.5 rounded-lg align-middle">${escHtml(student.code)}</h1>
         ${readOnly&&!demo?`<p class="text-sm text-ink-500 mt-1">Твоя страница результатов · ${escHtml(EXAMS[state.exam].label)} · ${escHtml(AUTHOR.brand)}</p>`:(!demo&&note?`<p class="text-sm text-ink-500 mt-1">${escHtml(note)}</p>`:"")}
@@ -6109,7 +6098,7 @@ function renderEntry(preselectId){
   const book=codebook.read();
 
   $("#screen-entry").innerHTML=`
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+    <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
         <h1 class="font-display font-extrabold text-2xl tracking-tight">Ввести пробник</h1>
       </div>
@@ -6851,7 +6840,7 @@ function renderImport(){
   $("#screen-import").innerHTML=`
     <button id="import-back" class="inline-flex items-center gap-2 text-sm text-ink-500 hover:text-brand-600 mb-5 transition"><span class="text-base leading-none">←</span> К ручному вводу</button>
 
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+    <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
         <h1 class="font-display font-extrabold text-2xl tracking-tight">Импорт из таблицы</h1>
         <p class="text-sm text-ink-500 mt-1">Загрузите файл с результатами, проверьте разбор и сохраните всё сразу в облако</p>
