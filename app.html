@@ -2440,9 +2440,7 @@ function forecast(student,report){
 }
 const snapshotExam=(st,key)=> key==="last" ? st.exams[st.exams.length-1] : (st.exams.find(e=>e.key===key)||null);
 
-// Уведомление подписчикам после сохранения пробника: ВКонтакте (vk-notify).
-// Отправляется только тем, кто сам перешёл по личной ссылке и дал согласие в диалоге с сообществом —
-// иначе Edge Function молча пропускает отправку. Telegram на паузе (TELEGRAM_BOT_ENABLED = false).
+// После сохранения пробника каждый канал проверяет подписку на сервере.
 // Ошибки не показываем учителю: это не блокирующая функция.
 const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
@@ -3929,9 +3927,8 @@ const barColor=pc=>pc<40?"bg-rose-500":pc<70?"bg-amber-500":"bg-emerald-500";
 const SITE_URL="https://ege-map.ru"; // сайт-лендинг, отдельно от адреса, где хостится сам файл
 const shareLink=token=>`${location.origin}${location.pathname}?s=${token}`;
 const BOT_LINK="https://t.me/ege_map_bot?start=";
-// Telegram-бот на паузе (подписки и отправка выключены на сервере: app_secrets.telegram_enabled).
-// Вернуть: поставить true здесь и telegram_enabled = 'true' в app_secrets.
-const TELEGRAM_BOT_ENABLED=false;
+// Для подписки и отправки на сервере также нужен флаг app_secrets.telegram_enabled = 'true'.
+const TELEGRAM_BOT_ENABLED=true;
 // Уведомления ВКонтакте. Впишите короткое имя сообщества (адрес vk.com/ИМЯ) — кнопки подключения включатся.
 const VK_COMMUNITY="ege_map";
 const VK_BOT_LINK=VK_COMMUNITY?`https://vk.me/${VK_COMMUNITY}?ref=`:"";
