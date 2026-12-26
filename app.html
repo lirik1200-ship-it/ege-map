@@ -4817,6 +4817,7 @@ function renderGroup(){
           </select>
         </label>
         ${removable.length?`<button id="remove-class-exam" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 text-sm font-semibold transition whitespace-nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M10 10v7m4-7v7"/></svg>Удалить пробник</button>`:""}
+        <button id="xl-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-gray-200 text-sm font-bold hover:bg-brand-50"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Скачать Excel</button>
         <button id="group-report-btn" class="px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition whitespace-nowrap">Отчёт по классу</button>
       </div>
     </div>
@@ -4981,6 +4982,7 @@ function renderGroup(){
   if(removable.length) $("#remove-class-exam").onclick=()=>confirmGroupRemoval(removable);
   $("#group-exam").onchange=e=>{state.groupExam=e.target.value;destroyCharts();renderGroup();};
   $("#screen-group").querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{state.groupSort=b.dataset.sort;destroyCharts();renderGroup();});
+  $("#xl-btn").onclick=showExcel;
   $("#group-report-btn").onclick=()=>openGroupReport(g,examLabel,classKeyTitle(state.currentClass));
 
   $("#screen-group").querySelectorAll("tr.row-open").forEach(tr=>{
@@ -6688,6 +6690,121 @@ function xlsxScoresSheet(spec,famLabel){
 ${dvXml}
 </worksheet>`;
 }
+function resultsBook(students,dates,all,names){
+  const spec=examImportSpec(state.exam), {tasks,crit}=spec;
+  const isMark=spec.p.scale===null,score=isMark?"Отметка":"Тестовый балл";
+  const group=classKeyTitle(state.currentClass), sheets=[];
+  const maxes=[...tasks.map(spec.maxT),...crit.map(spec.maxC)];
+  const label=i=>names?.[i]||students[i].code;
+  const cell=(r,i,value,style=6,formula="")=>{
+    const ref=xlsxCol(i)+r;
+    if(value==null) return `<c r="${ref}" s="${style}"/>`;
+    return `<c r="${ref}" s="${style}"`+(typeof value==="number"?
+      `>${formula?"<f>"+xmlEsc(formula)+"</f>":""}<v>${value}</v></c>`:
+      ` t="inlineStr"><is><t>${xmlEsc(String(value).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,""))}</t></is></c>`);
+  };
+  function add(name,summary,day){
+    const headers=[names?"Ученик":"Код ученика",...(summary?dates.map(d=>d.fullLabel):["Первичный балл",score,...tasks.map(t=>"№ "+t),...crit])];
+    const widths=headers.map((h,i)=>!i?(names?38:24):summary?16:i<3?21:Math.max(9,h.length+4));
+    const last=xlsxCol(headers.length-1), rows=[];
+    const row=(n,items,h=23)=>rows.push(`<row r="${n}" ht="${h}" customHeight="1">${items.join("")}</row>`);
+    row(1,[cell(1,0,group+"  ·  "+spec.p.fullName+"  ·  "+(summary?"Динамика — "+score.toLowerCase():name),9)],32);
+    row(2,headers.map((v,i)=>cell(2,i,v,!i||(!summary&&i<3)?12:4)),27);
+    if(!summary) row(3,["Максимум",spec.p.maxPrimary,spec.p.scoreMax,...maxes].map((x,i)=>cell(3,i,x,5)));
+    // 13–15 — ноль, максимум и частичный балл. Пропуски остаются пустыми.
+    function scoreStyle(j,x){
+      if(summary)return 6;
+      if(j<2)return 4;
+      if(x==null)return 6;
+      return x===0?13:x===maxes[j-2]?14:15;
+    }
+    const data=students.map((st,i)=>{
+      const e=day&&snapshotExam(st,day.key);
+      const vals=summary?dates.map(d=>snapshotExam(st,d.key)?.secondary):
+        !e?headers.slice(1).map(()=>null):[e.primary,e.secondary,...tasks.map(k=>e.scores[k]),...crit.map(k=>e.essay[k])];
+      const r=i+(summary?3:4);
+      row(r,[cell(r,0,label(i),7),...vals.map((x,j)=>cell(r,j+1,x,scoreStyle(j,x),summary?"'"+dates[j].fullLabel+"'!C"+(i+4):""))]);
+      return vals;
+    });
+    const first=summary?3:4,end=first+students.length-1;
+    const aggregate=(pct)=>{
+      const r=end+(pct?2:1);
+      row(r,[cell(r,0,pct?"Выполнение":"Средний балл",4),...headers.slice(1).map((_,j)=>{
+        const col=xlsxCol(j+1),values=data.map(a=>a[j]).filter(Number.isFinite);
+        if(!values.length||pct&&j<2) return cell(r,j+1,null,4);
+        const avg=values.reduce((a,b)=>a+b,0)/values.length;
+        return cell(r,j+1,pct?avg/maxes[j-2]:avg,pct?17:16,pct?col+(end+1)+"/"+col+"3":"AVERAGE("+col+first+":"+col+end+")");
+      })],25);
+    };
+    aggregate(false); if(!summary)aggregate(true);
+    sheets.push({name,data:`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="1" ySplit="${first-1}" topLeftCell="B${first}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.join("")}</sheetData><mergeCells count="1"><mergeCell ref="A1:${last}1"/></mergeCells></worksheet>`});
+  }
+  if(all)add("Динамика",true);
+  dates.forEach(d=>add(d.fullLabel,false,d));
+
+  const styles=XLSX_STYLES
+    .replace('fills count="7"','fills count="10"')
+    .replace('</fills>',["FFE4E6","D1FAE5","FEF3C7"].map(c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/></patternFill></fill>`).join("")+'</fills>')
+    .replace('cellXfs count="13"','cellXfs count="18"')
+    .replace('</cellXfs>',[7,8,9,4,4].map((f,i)=>`<xf numFmtId="${[0,0,0,2,9][i]}" fontId="${i>=3?1:0}" fillId="${f}" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`).join("")+'</cellXfs>');
+  return xlsxPackSheets(sheets,styles);
+}
+function showExcel(){
+  if(!modeConfig().canEdit&&state.mode!=="demo")return;
+  const pupils=currentClassStudents().map(s=>({...s,exams:fullExams(s)}));
+  const dates=allExamKeys(pupils);
+  const book=modeConfig().canEdit?codebook.read():{};
+  const labels=pupils.map(st=>typeof book?.[st.code]==="string"?book[st.code].trim():"");
+  const hasNames=labels.some(Boolean);
+  if(!dates.length)return flashToast("Нет полных пробников для выгрузки");
+  const modal=document.createElement("dialog");
+  modal.className="m-auto rounded-[28px] p-0 text-ink-900 shadow-xl backdrop:bg-black/35 backdrop:backdrop-blur-sm";
+  modal.style.width="min(540px,94vw)";
+  modal.setAttribute("aria-labelledby","excel-title");
+  const chosen=dates.find(d=>d.key===state.groupExam)||dates.at(-1);
+  modal.innerHTML=`<div class="p-5 sm:p-7">
+  <div class="flex items-center justify-between"><h2 id="excel-title" class="font-extrabold text-2xl tracking-tight">Скачать Excel</h2><button aria-label="Закрыть" class="rounded-full bg-gray-100 w-9 h-9 text-xl">×</button></div>
+  <div class="mt-1 mb-5 text-sm text-ink-500">${escHtml(classKeyTitle(state.currentClass))} · ${EXAMS[state.exam].fullName} · ${pupils.length} ${plural(pupils.length,"ученик","ученика","учеников")}</div>
+  <div class="flex p-1 rounded-full bg-gray-100 gap-1 text-sm font-semibold"><button class="flex-1 rounded-full py-2.5" data-mode="one">Один пробник</button><button class="flex-1 rounded-full py-2.5" data-mode="all">Все пробники</button></div>
+  <div class="my-4 flex items-center justify-between gap-2 text-sm min-h-[44px]" data-date><label for="xls-date" class="font-semibold">Дата пробника</label><select class="border border-gray-200 rounded-xl px-3 py-2.5 bg-white" id="xls-date">${dates.slice().reverse().map(d=>`<option value="${d.key}" ${d===chosen?"selected":""}>${d.fullLabel}</option>`).join("")}</select></div>
+  <p data-help class="my-4 text-sm leading-relaxed text-ink-500"></p>
+  <div class="border border-gray-200 rounded-2xl overflow-hidden" data-table></div>
+  <p data-info class="text-xs text-ink-500 mt-2"></p>
+  <label class="flex gap-3 items-center mt-5 text-sm font-semibold cursor-pointer"><input type="checkbox" class="w-5 h-5" style="accent-color:#057572">Добавить имена из моей расшифровки</label>
+  <div class="text-xs text-ink-500 ml-8 mt-1">${hasNames?"Если имени нет, останется код. Имена добавляются только на этом устройстве.":"На этом устройстве нет расшифровки для этих учеников."}</div>
+  <button data-download class="mt-6 w-full bg-accent-500 hover:bg-accent-600 text-ink-900 rounded-full font-bold text-sm py-3.5">Скачать .xlsx</button></div>`;
+  const q=s=>modal.querySelector(s),date=q("select"),names=q("input");
+  names.disabled=!hasNames;
+  let all=false;
+  const selected=()=>all?dates:[dates.find(d=>d.key===date.value)];
+  function draw(){
+    for(const b of modal.querySelectorAll("[data-mode]")){
+      const active=all===(b.dataset.mode==="all");
+      b.style.background=active?"#0c0c0a":"transparent";b.style.color=active?"white":"#4f5a59";b.setAttribute("aria-pressed",active);
+    }
+    q("[data-date]").style.display=all?"none":"flex";
+    q("[data-help]").textContent=all?"На первом листе — динамика по датам. Для каждого пробника — отдельный лист с баллами по заданиям и критериям.":"В файле будут баллы по заданиям и критериям, средний балл и процент выполнения каждого задания.";
+    const ds=selected(),t=examImportSpec(state.exam).tasks.slice(0,3),mark=EXAMS[state.exam].scale===null;
+    const cols=[names.checked?"Ученик":"Код",...(all?ds.slice(-4).map(d=>d.label):["Первич.",mark?"Оценка":"Тест.",...t.map(x=>"№"+x)])];
+    const rows=pupils.slice(0,4).map((st,i)=>{
+      const ex=ds.map(d=>snapshotExam(st,d.key)),x=ex[0];
+      const vals=all?ex.slice(-4).map(e=>e?.secondary):[x?.primary,x?.secondary,...t.map(k=>x?.scores[k])];
+      return [names.checked&&labels[i]||st.code,...vals];
+    });
+    q("[data-table]").innerHTML=`<div class="px-4 py-2.5 font-bold text-sm" style="background:#e4fdfe">${all?"Динамика · "+(mark?"отметки":"тестовые баллы"):"Пробник · "+ds[0].fullLabel}</div><div style="overflow:auto"><table class="w-full text-xs whitespace-nowrap"><tbody>${[cols,...rows].map((r,i)=>`<tr>${r.map((v,j)=>`<td style="padding:8px 6px;text-align:${j?"center":"left"};${j?"":"padding-left:16px;"}font-weight:${!i||!j?700:500};border-top:1px solid #eef0f4;background:${!i?"#f6f8f8":!all&&j>2&&v!=null?v===0?"#ffe4e6":v===maxScoreFor(t[j-3])?"#d1fae5":"#fef3c7":"white"}">${escHtml(String(v??"—"))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    q("[data-info]").textContent="Фрагмент таблицы · "+(all?ds.length+1+" "+plural(ds.length+1,"лист","листа","листов"):"1 лист");
+  }
+  q("[aria-label]").onclick=()=>modal.close();
+  modal.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{all=b.dataset.mode==="all";draw()});
+  names.onchange=date.onchange=draw;
+  q("[data-download]").onclick=()=>{
+    const blob=resultsBook(pupils,selected(),all,names.checked?labels:null);
+    downloadFile("ЕГЭ_Map_"+safeName(classKeyTitle(state.currentClass)+"_"+EXAMS[state.exam].fullName)+"_"+(all?"все_пробники":date.value)+".xlsx",blob,blob.type);
+  };
+  modal.onclose=()=>modal.remove();
+  document.body.append(modal);draw();modal.showModal();
+}
+
 function xlsxTemplateBlob(fam){
   fam=fam||EXAM_FAMILY[state.exam]||"ege";
   const famLabel=EXAM_FAMILY_LABEL[fam];
@@ -6724,18 +6841,26 @@ function xlsxTemplateBlob(fam){
 <cols><col min="1" max="1" width="3" customWidth="1"/><col min="2" max="2" width="110" customWidth="1"/></cols>
 <sheetData>${I.map((l,i)=>`<row r="${i+1}"${l.h?` ht="${l.h}" customHeight="1"`:""}>${l.text?str(i+1,1,l.text,l.s):""}</row>`).join("")}</sheetData>
 </worksheet>`;
-  const styles=XLSX_STYLES;
-  const sheetFiles=ids.map((id,i)=>({name:`xl/worksheets/sheet${i+2}.xml`,data:xlsxScoresSheet(examImportSpec(id),famLabel)}));
+  return xlsxPackSheets([
+    {name:"Инструкция",data:sheetHelp},
+    ...ids.map(id=>({name:XLSX_SHEET_NAME(id),data:xlsxScoresSheet(examImportSpec(id),famLabel)}))
+  ],XLSX_STYLES);
+}
+
+// Общая упаковка шаблонов импорта и отчётов учителя.
+function xlsxPackSheets(sheets,styles){
+  const ids=sheets.slice(1).map(s=>s.name);
+  const sheetFiles=sheets.slice(1).map((s,i)=>({name:"xl/worksheets/sheet"+(i+2)+".xml",data:s.data}));
   const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${[1,...ids.map((x,i)=>i+2)].map(n=>`<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
-  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="Инструкция" sheetId="1" r:id="rId1"/>${ids.map((id,i)=>`<sheet name="${xmlEsc(XLSX_SHEET_NAME(id))}" sheetId="${i+2}" r:id="rId${i+2}"/>`).join("")}</sheets></workbook>`;
-  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>${ids.map((id,i)=>`<Relationship Id="rId${i+2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+2}.xml"/>`).join("")}<Relationship Id="rId99" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="${xmlEsc(sheets[0].name)}" sheetId="1" r:id="rId1"/>${ids.map((id,i)=>`<sheet name="${xmlEsc(id)}" sheetId="${i+2}" r:id="rId${i+2}"/>`).join("")}</sheets></workbook>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>${ids.map((id,i)=>`<Relationship Id="rId${i+2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+2}.xml"/>`).join("")}<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
   return zipStore([
     {name:"[Content_Types].xml",data:ct},
     {name:"_rels/.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
     {name:"xl/workbook.xml",data:wb},
     {name:"xl/_rels/workbook.xml.rels",data:rels},
     {name:"xl/styles.xml",data:styles},
-    {name:"xl/worksheets/sheet1.xml",data:sheetHelp},
+    {name:"xl/worksheets/sheet1.xml",data:sheets[0].data},
     ...sheetFiles
   ],"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 }
