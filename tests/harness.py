@@ -37,7 +37,7 @@ window.__calls = [];
         } else if(st.op==='update'){
           rows.filter(match).forEach(r => Object.assign(r, st.payload)); out = rows.filter(match);
         } else if(st.op==='delete'){
-          db[table] = rows.filter(r => !match(r)); out = [];
+          out = rows.filter(match); db[table] = rows.filter(r => !match(r));
         } else { out = rows.filter(match); }
         let data = out;
         if(st.single || st.maybe) data = out[0] || null;
@@ -86,6 +86,10 @@ async def main():
             if 'supabase-js' in u or u.endswith('/vendor/supabase.js'): return await r.fulfill(body=FAKE_SUPABASE, content_type='application/javascript')
             if 'html2pdf' in u: return await r.fulfill(body='window.html2pdf=function(){return {set(){return this},from(){return this},save(){return Promise.resolve()},outputPdf(){return Promise.resolve(new Blob())}}};', content_type='application/javascript')
             if 'fonts.g' in u or '/fonts/' in u: return await r.fulfill(body='', content_type='text/css')
+            if r.request.resource_type == 'image':
+                return await r.fulfill(body='<svg xmlns="http://www.w3.org/2000/svg"/>', content_type='image/svg+xml')
+            if '/widget.html' in u: return await r.fulfill(body='', content_type='text/html')
+            print("Unexpected resource",u)
             return await r.abort()
         await page.route('**/*', route)
         await page.goto('http://app.test/')
@@ -157,6 +161,23 @@ async def main():
                     if m: probs.append(f'student {sid}: {m.group(0)}'); break
                     pct = await page.evaluate("[...document.querySelectorAll('#screen-student [style*=\"width:\"]')].map(e=>parseFloat(e.style.width)).filter(v=>v>100.01).length")
                     if pct: probs.append(f'student {sid}: bar>100% x{pct}'); break
+                # Отмена, изоляция учеников и дат, удаление последней работы.
+                await page.evaluate("openStudent(state.students[0].id)")
+                remove = page.locator('#screen-student [data-remove-exam]')
+                assert await remove.count() == 4, 'expected four exam controls'
+                await remove.first.evaluate("button=>button.click()")
+                await page.locator('dialog[open] button[value=cancel]').evaluate("button=>button.click()")
+                assert await remove.count() == 4, 'cancel removed an exam'
+                for remaining in (3, 2, 1, 0):
+                    await remove.first.evaluate("button=>button.click()")
+                    await page.locator('dialog[open] [data-confirm-delete]').evaluate("button=>button.click()")
+                    assert await page.evaluate("""n=>{
+                      const [a,b]=state.students;
+                      return a.exams.length===n && b.exams.length===4 &&
+                        __db.exams.filter(e=>e.student_id===a.id).length===n &&
+                        __db.exams.filter(e=>e.student_id===b.id).length===4 &&
+                        (n ? a.exams[0].key===b.exams[4-n].key : state.screen==='screen-list');
+                    }""",remaining), 'wrong student, date or screen after deletion'
                 await page.evaluate("route('screen-group')")
                 t = await page.evaluate("document.querySelector('#screen-group').innerText")
                 m = BAD.search(t)
@@ -166,7 +187,7 @@ async def main():
                 m = BAD.search(t)
                 if m: probs.append('entry: '+m.group(0))
             except Exception as e:
-                probs.append('EXC '+str(e)[:200])
+                probs.append('EXC '+str(e)[:800])
             new_err = errors[before:]
             if probs or new_err: deep_problems[ex] = probs + new_err
         res['deep_problems'] = deep_problems

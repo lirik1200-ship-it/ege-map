@@ -2228,6 +2228,12 @@ const api = {
     const {error}=await db.from("students").delete().eq("id",id);
     if(error) throw new Error(error.message);
   },
+  async removeExam(studentId,date){
+    const {data,error}=await db.from("exams").delete()
+      .eq("student_id",studentId).eq("exam_date",date).select("exam_date");
+    if(error) throw new Error("Не удалось удалить пробник. Проверьте соединение и обновите страницу.");
+    if(data?.length!==1) throw new Error("Пробник не найден или недоступен. Обновите страницу.");
+  },
   async saveExam(studentId,date,results,essay,comment,isSet){
     if(isSet) results={...results,[SET_MARK]:1};
     const {error}=await db.from("exams")
@@ -5287,6 +5293,11 @@ function renderDashboard(student,readOnly,demo){
   }
   if(s) $("#report-btn").onclick=()=>openReport(student,s,fc,weakest,essay);
 
+  if(canEdit&&!readOnly){
+    $("#screen-student").querySelectorAll("[data-remove-exam]").forEach(btn=>{
+      btn.onclick=()=>confirmExamRemoval(student,student.exams[btn.dataset.removeExam],btn);
+    });
+  }
   if(fc) drawStudentChart(fullExams(student),fc);
   bindTooltips($("#screen-student"));
 }
@@ -5528,11 +5539,70 @@ function essayMarkup(essay){
 // Подпись под датой у набора заданий в шапке таблиц
 const setTag=e=>e.isSet?`<span class="block text-[10px] font-normal text-route-700" title="Набор заданий: ${escAttr(e.scoreText)} баллов">набор</span>`:"";
 
+function confirmExamRemoval(student,exam,btn){
+ if(!modeConfig().canEdit||!exam?.date||exam.isSet) return;
+ const d=document.createElement("dialog");
+ d.setAttribute("aria-labelledby","remove-exam-title");
+ d.className="m-auto w-[calc(100%-32px)] max-w-md rounded-[26px] p-6 text-ink-900 shadow-xl backdrop:bg-black/40 backdrop:backdrop-blur-sm";
+ d.innerHTML=`
+ <h2 id="remove-exam-title" class="text-xl font-extrabold mb-3">Удалить пробник?</h2>
+ <p class="text-[15px] leading-relaxed">У ученика <b>${escHtml(student.code)}</b> удалятся результаты пробника от <b>${escHtml(exam.date.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}))}</b></p>
+ <p class="text-sm text-ink-500 mt-2">Это действие нельзя отменить.</p>
+ <p role="alert" class="text-sm text-rose-700 mt-2"></p>
+ <form method="dialog" class="flex gap-3 mt-6">
+ <button autofocus value="cancel" class="flex-1 rounded-full border border-gray-200 text-sm font-semibold py-3 hover:bg-gray-50">Отмена</button>
+ <button value="delete" data-confirm-delete class="flex-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold py-3">Удалить</button>
+ </form>`;
+ const form=d.querySelector("form");
+ const submit=form.querySelector("[data-confirm-delete]");
+ d.onclose=()=>d.remove();
+ d.oncancel=e=>{ if(submit.disabled) e.preventDefault(); };
+ form.onsubmit=async e=>{
+   if(e.submitter?.value!=="delete") return;
+   e.preventDefault();
+   if(submit.disabled||!modeConfig().canEdit||state.currentStudent!==student) return;
+   const box=btn.closest(".matrix-wrap");
+   const {scrollLeft,scrollTop}=box;
+   form.querySelectorAll("button").forEach(b=>b.disabled=true);
+   submit.textContent="Удаляем…";
+   try{
+     await api.removeExam(student.id,exam.key);
+   }catch(err){
+     d.querySelector("[role=alert]").textContent=err.message;
+     form.querySelectorAll("button").forEach(b=>b.disabled=false);
+     submit.textContent="Удалить";
+     return;
+   }
+   d.close();
+   // Обновляем исходные данные, чтобы при переключении предмета пробник не вернулся.
+   const source=state.allStudents.find(s=>s.id===student.id);
+   if(!source) return;
+   source.rawExams=source.rawExams.filter(row=>row.date!==exam.key);
+   applyExamScope();
+   if(state.currentStudent!==student||state.screen!=="screen-student") return;
+   if(!source.rawExams.length){
+     state.currentStudent=null;
+     route("screen-list");
+   }else{
+     openStudent(student.id);
+     const next=$("#screen-student #student-history");
+     if(next){
+       next.scrollIntoView({block:"start"});
+       next.querySelector(".matrix-wrap").scrollTo(scrollLeft,scrollTop);
+     }
+   }
+   flashToast("Пробник от "+exam.fullLabel+" удалён у ученика "+student.code);
+ };
+ document.body.appendChild(d);
+ d.showModal();
+}
+
 function historyMarkup(student,report,readOnly,classKey){
   const group=classKeyTitle(classKey);
   const exams=student.exams;
+  const allowDelete=!readOnly&&modeConfig().canEdit;
   return `
-  <div class="bg-white rounded-2xl shadow-soft overflow-hidden">
+  <div id="student-history" class="bg-white rounded-2xl shadow-soft overflow-hidden scroll-mt-24">
     <div class="p-5 sm:p-6 pb-4 flex flex-wrap items-baseline justify-between gap-3">
       <div>
         <h2 class="font-display font-bold text-lg">История баллов</h2>
@@ -5551,7 +5621,9 @@ function historyMarkup(student,report,readOnly,classKey){
           <tr>
             <th class="sticky left-0 z-30 bg-white px-4 py-2 text-left text-[11px] font-semibold text-ink-500">Задание</th>
             <th class="px-3 py-2 text-right text-[11px] font-semibold text-ink-500">Успех</th>
-            ${exams.map(e=>`<th class="px-1.5 py-2 text-center text-[11px] font-semibold text-ink-500 whitespace-nowrap">${escHtml(e.label)}${setTag(e)}</th>`).join("")}
+            ${exams.map((e,i)=>`<th class="px-1.5 py-2 text-center text-[11px] font-semibold text-ink-500 whitespace-nowrap">${escHtml(e.label)}${setTag(e)}
+              ${allowDelete&&!e.isSet&&e.date?`<button type="button" data-remove-exam="${i}" title="Удалить пробник от ${escAttr(e.fullLabel)}" aria-label="Удалить пробник от ${escAttr(e.fullLabel)}" class="inline-flex items-center justify-center align-middle ml-0.5 w-7 h-7 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M10 10v7m4-7v7"/></svg></button>`:""}
+            </th>`).join("")}
           </tr>
         </thead>
         <tbody>
