@@ -50,7 +50,14 @@ window.__calls = [];
   window.__db = db;
   window.supabase = { createClient(){ return {
     from: chain,
-    rpc: (n,a)=>{ window.__calls.push({rpc:n,args:a}); return Promise.resolve({data:null,error:null}); },
+    rpc: (n,a)=>{ window.__calls.push({rpc:n,args:a}); if(n==="remove_class_exam"){
+        const rows=db.exams.filter(e=>a.p_ids.includes(e.id)&&e.exam_date===a.p_date&&!e.results._set&&
+          db.students.some(s=>s.id===e.student_id&&s.class_id===a.p_class&&s.exam_type===a.p_exam_type));
+        if(rows.length!==a.p_ids.length) return Promise.resolve({data:null,error:{message:"changed"}});
+        db.exams=db.exams.filter(e=>!rows.includes(e));
+        return Promise.resolve({data:rows.length,error:null});
+      }
+      return Promise.resolve({data:null,error:null}); },
     auth: {
       getSession: ()=>Promise.resolve({data:{session: window.__noSession?null:{user}}, error:null}),
       getUser: ()=>Promise.resolve({data:{user}, error:null}),
@@ -133,7 +140,7 @@ async def main():
               tasks.forEach(t=>{ const m=maxScoreFor(t); results[t]= m<=1?(rnd()<lvl?1:0):Math.round(m*lvl); });
               CRITERIA_KEYS.forEach(k=>{ essay[k]=Math.round(ESSAY_CRITERIA[k].max*lvl); });
               const d=new Date(); d.setDate(d.getDate()-100+e*30);
-              window.__db.exams.push({student_id:sid,exam_date:d.toISOString().slice(0,10),results,essay,comment:null});
+              window.__db.exams.push({id:sid+"-"+e,student_id:sid,exam_date:d.toISOString().slice(0,10),results,essay,comment:null});
             }
           }
         })();
@@ -178,6 +185,34 @@ async def main():
                         __db.exams.filter(e=>e.student_id===b.id).length===4 &&
                         (n ? a.exams[0].key===b.exams[4-n].key : state.screen==='screen-list');
                     }""",remaining), 'wrong student, date or screen after deletion'
+                # У первого ученика нет работ, у второго набор, третий в другом классе.
+                await page.evaluate("""async ()=>{
+                  const [a,b,c]=state.students;
+                  __db.students.find(s=>s.id===c.id).class_id='other';
+                  __db.exams.find(e=>e.student_id===b.id).results._set=1;
+                  await reloadData();
+                  state.currentClass='all'; state.groupExam=b.exams[0].key;
+                  route('screen-group');
+                }""")
+                bulk=page.locator('#remove-class-exam')
+                assert await bulk.count()==0, 'all classes'
+                await page.evaluate("state.currentClass=state.classes[0].id; state.groupExam='last'; route('screen-group')")
+                assert await bulk.count()==0, 'last exam'
+                await page.evaluate("state.groupExam=state.students[1].exams[0].key; route('screen-group')")
+                await bulk.evaluate("b=>b.click()")
+                confirm=page.locator('dialog[open] [value=delete]')
+                assert await confirm.inner_text()=='Удалить 12 работ', 'incorrect bulk count'
+                await page.locator('dialog[open] [value=cancel]').evaluate("b=>b.click()")
+                assert await page.evaluate("state.students[3].exams.length===4"), 'cancel bulk'
+                await bulk.evaluate("b=>b.click()")
+                await confirm.evaluate("b=>b.click()")
+                assert await page.evaluate("""()=>{
+                  const [,b,c,...rest]=state.students;
+                  return state.groupExam==='last' && b.exams[0].isSet && b.exams.length===4 &&
+                    c.exams.length===4 && rest.every(s=>s.exams.length===3&&s.exams[0].key===b.exams[1].key);
+                }"""), 'bulk scope'
+                await page.evaluate("reloadData()")
+                assert await page.evaluate("state.students[3].exams.length===3"), 'bulk persistence'
                 await page.evaluate("route('screen-group')")
                 t = await page.evaluate("document.querySelector('#screen-group').innerText")
                 m = BAD.search(t)

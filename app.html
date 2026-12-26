@@ -2115,7 +2115,7 @@ function buildExam(raw){
   const sc=profile.score(primary,essay,scores);
   return {
     date, key: date?isoDate(date):String(raw.date||"nodate"),
-    label: date?formatDate(date):"Пробник",
+    id:raw.id, label: date?formatDate(date):"Пробник",
     fullLabel: date?formatDate(date,true):"Пробник",
     scores, essay, hasEssay, comment: raw.comment||"",
     primary,
@@ -2166,7 +2166,7 @@ const api = {
     const [{data:classes,error:e0},{data:students,error:e1},{data:exams,error:e2}] = await Promise.all([
       db.from("classes").select("id,name,exam_type").order("name"),
       db.from("students").select("id,name,share_token,class_id,exam_type").order("name"),
-      db.from("exams").select("student_id,exam_date,results,essay,comment").order("exam_date")
+      db.from("exams").select("id,student_id,exam_date,results,essay,comment").order("exam_date")
     ]);
     if(e0) throw new Error("Классы не загрузились: "+e0.message+". Выполните SQL из инструкции — нужна таблица classes.");
     if(e1) throw new Error("Ученики не загрузились: "+e1.message);
@@ -2175,7 +2175,7 @@ const api = {
     const byStudent={};
     (exams||[]).forEach(row=>{
       (byStudent[row.student_id]=byStudent[row.student_id]||[])
-        .push({date:row.exam_date,results:row.results,essay:row.essay});
+        .push({id:row.id,date:row.exam_date,results:row.results,essay:row.essay});
     });
     return {
       classes:(classes||[]).map(c=>({id:c.id,name:c.name,exam:c.exam_type||"ege"})),
@@ -4709,6 +4709,68 @@ function openAddStudents(){
 /* =========================================================================
    15. ЭКРАН: КЛАСС
    ========================================================================= */
+function confirmGroupRemoval(works){
+  const classId=state.currentClass, examType=state.exam, key=state.groupExam;
+  if(!modeConfig().canEdit||!classById(classId)||key==="last"||!works.length) return;
+  const ids=works.map(x=>x.exam.id);
+  const count=works.length;
+  const date=works[0].exam.date.toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
+  const modal=document.createElement("dialog");
+  modal.className="m-auto w-[calc(100%-32px)] max-w-md rounded-[26px] p-6 text-ink-900 shadow-xl backdrop:bg-black/40 backdrop:backdrop-blur-sm";
+  modal.setAttribute("aria-labelledby","remove-class-title");
+  modal.innerHTML=`
+    <h2 id="remove-class-title" class="text-xl font-extrabold mb-4">Удалить пробник у всего класса?</h2>
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 bg-paper p-4 rounded-2xl text-sm">
+      <dt class="text-ink-500">Класс</dt><dd class="font-bold">${escHtml(classKeyTitle(state.currentClass))}</dd>
+      <dt class="text-ink-500">Предмет</dt><dd class="font-bold">${escHtml(EXAMS[state.exam].fullName)}</dd>
+      <dt class="text-ink-500">Дата</dt><dd class="font-bold">${date}</dd>
+    </dl>
+    <p class="mt-4 text-[15px]">Будут удалены результаты <b>${count} ${count%10===1&&count%100!==11?"ученика":"учеников"}</b>.</p>
+    <p class="text-sm text-ink-500 mt-1">Это действие нельзя отменить.</p>
+    <p role="alert" class="text-sm text-rose-700 mt-2"></p>
+    <form method="dialog" class="flex flex-wrap gap-3 mt-6">
+      <button autofocus value="cancel" class="flex-1 rounded-full border border-gray-200 text-sm font-semibold px-4 py-3 hover:bg-gray-50">Отмена</button>
+      <button value="delete" class="grow rounded-full bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold px-4 py-3">Удалить ${count} ${plural(count,"работу","работы","работ")}</button>
+    </form>`;
+  const form=modal.querySelector("form");
+  const submit=form.querySelector("[value=delete]");
+  modal.onclose=()=>modal.remove();
+  modal.oncancel=e=>{ if(form.ariaBusy==="true") e.preventDefault(); };
+  form.onsubmit=async e=>{
+    if(e.submitter!==submit) return;
+    e.preventDefault();
+    if(submit.disabled||!modeConfig().canEdit||state.currentClass!==classId||
+       state.exam!==examType||state.groupExam!==key||state.screen!=="screen-group") return;
+    form.ariaBusy="true";
+    form.querySelectorAll("button").forEach(b=>b.disabled=true);
+    submit.textContent="Удаляем…";
+    try{
+      const {data,error}=await db.rpc("remove_class_exam",{
+        p_class:classId,p_exam_type:examType,p_date:key,p_ids:ids
+      });
+      if(error||data!==count) throw new Error("remove_class_exam");
+    }catch{
+      form.ariaBusy="false";
+      form.querySelector("[value=cancel]").disabled=false;
+      submit.textContent="Удаление не подтверждено";
+      modal.querySelector("[role=alert]").textContent="Обновите страницу и проверьте список работ.";
+      return;
+    }
+    modal.close();
+    const removed=new Set(ids);
+    for(const st of state.allStudents){
+      if(st.classId===classId) st.rawExams=st.rawExams.filter(row=>!removed.has(row.id));
+    }
+    applyExamScope();
+    if(state.screen==="screen-group"){
+      if(state.currentClass===classId&&state.groupExam===key) state.groupExam="last";
+      route("screen-group");
+    }
+    flashToast("Пробник за "+date+" удалён. Работ: "+count+".");
+  };
+  document.body.append(modal);
+  modal.showModal();
+}
 function renderGroup(){
   const students=currentClassStudents().filter(s=>s.exams.length);
   // Ученики без единого внесённого пробника показываются в сводной таблице
@@ -4730,7 +4792,10 @@ function renderGroup(){
     return;
   }
   const keys=allExamKeys(students);
+  if(!keys.some(k=>k.key===state.groupExam)) state.groupExam="last";
   const g=groupReport(students,state.taskNumbers,state.groupExam);
+  const removable=modeConfig().canEdit&&classById(state.currentClass)&&state.groupExam!=="last"
+    ? g.scoredEntries.filter(x=>x.exam.id&&x.exam.date) : [];
   const rows=[...g.rows].sort((a,b)=>state.groupSort==="rate"?a.rate-b.rate:a.task-b.task);
   const grew=g.movers.filter(m=>m.delta>0).slice(0,3);
   const fell=g.movers.filter(m=>m.delta<0).slice(-3).reverse();
@@ -4751,6 +4816,7 @@ function renderGroup(){
             ${keys.map(k=>`<option value="${escAttr(k.key)}" ${state.groupExam===k.key?"selected":""}>${escHtml(k.fullLabel)}</option>`).join("")}
           </select>
         </label>
+        ${removable.length?`<button id="remove-class-exam" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 text-sm font-semibold transition whitespace-nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M10 10v7m4-7v7"/></svg>Удалить пробник</button>`:""}
         <button id="group-report-btn" class="px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition whitespace-nowrap">Отчёт по классу</button>
       </div>
     </div>
@@ -4912,6 +4978,7 @@ function renderGroup(){
     </div>`;
 
   bindGroupTabs();
+  if(removable.length) $("#remove-class-exam").onclick=()=>confirmGroupRemoval(removable);
   $("#group-exam").onchange=e=>{state.groupExam=e.target.value;destroyCharts();renderGroup();};
   $("#screen-group").querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{state.groupSort=b.dataset.sort;destroyCharts();renderGroup();});
   $("#group-report-btn").onclick=()=>openGroupReport(g,examLabel,classKeyTitle(state.currentClass));
