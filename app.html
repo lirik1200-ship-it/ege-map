@@ -21,7 +21,7 @@
 <meta name="twitter:title" content="ЕГЭ_Map — аналитика пробных экзаменов">
 <meta name="twitter:description" content="Аналитика пробных экзаменов ЕГЭ и ОГЭ: результаты по заданиям, прогноз и зоны роста для каждого ученика.">
 <meta name="twitter:image" content="https://ege-map.ru/og-image.png?v=2">
-<style>#ege-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#FFFFFF;transition:opacity .45s ease}#ege-splash img{height:46px;width:auto;animation:egeSplash 1.2s ease-in-out infinite alternate}@keyframes egeSplash{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:none}}@media (prefers-color-scheme: dark){#ege-splash{background:#070B0B}}</style>
+<style>body[data-booting]>:not(#ege-splash){visibility:hidden!important}#ege-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#FFFFFF;transition:opacity .45s ease}#ege-splash img{height:46px;width:auto;animation:egeSplash 1.2s ease-in-out infinite alternate}@keyframes egeSplash{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:none}}@media (prefers-color-scheme: dark){#ege-splash{background:#070B0B}}</style>
 
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 251 251'%3E%3CclipPath id='c'%3E%3Crect width='251' height='251' rx='50.4'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='251' height='251' fill='%230C0C0A'/%3E%3Cpath fill='none' stroke='%23FFFCFC' stroke-width='25' d='M-14.65 229.42C25.21 112.09 46.57 78.81 58.33 81.1C73.4 84.04 70.16 144.93 85.08 146.89C105.78 149.61 133.95 35.22 147.86 38.06C158.02 40.13 148.1 102.24 161.27 105.69C173.04 108.77 195.85 63.03 217.06 20.49C228.29 -2.03 236.69 -20.91 242.07 -33.44'/%3E%3Cpath fill='%23D7F205' transform='translate(96.79 217.04) scale(.0936 -.0936)' d='M-5 0L279 708L463 708L744 0L549 0L514 100L225 100L189 0ZM282 263L457 263L371 506ZM806 0L806 708L1103 708Q1186 708 1249 684.5Q1312 661 1348 606.5Q1384 552 1384 457Q1384 370 1346 312.5Q1308 255 1243 227Q1178 199 1096 199L987 199L987 0ZM987 360L1096 360Q1148 360 1177 385Q1206 410 1206 456Q1206 498 1180.5 519Q1155 540 1095 540L987 540Z'/%3E%3Cpath fill='%2300FDFF' d='M-7.55 231.84L-21.75 227.01C-3.07 172.02 12.91 131.62 25.72 106.95C38.89 81.59 49.08 71.66 59.76 73.74C72.3 76.19 75.62 94.05 79.13 112.97C80.61 120.97 83.3 135.43 86.2 139.13C87.66 138.14 91.59 134.51 98.18 121.49C103.91 110.15 109.72 95.71 115.34 81.75C130.27 44.63 137.39 28.32 149.32 30.7C159.45 32.71 162.57 46.04 161.65 83.5C161.16 87.39 157.75 90.28 153.88 90.13C150.09 89.99 146.95 86.97 146.66 83.14C146.97 76.64 146.9 69.59 146.58 62.03C146.36 56.69 145.99 52.9 145.58 50.21C140.76 58.76 134.07 75.39 129.26 87.34C112.65 128.63 101.44 154.45 85.98 154.45C85.36 154.45 84.73 154.41 84.1 154.33C71.23 152.64 68.06 135.52 64.38 115.71C62.82 107.32 59.98 92.01 56.86 88.67C55.12 89.54 48.72 94.21 36.64 118.59C24.59 142.89 9.73 180.99 -7.55 231.84Z'/%3E%3C/g%3E%3C/svg%3E">
 
@@ -236,7 +236,7 @@ body.theme-v2:not(.on-auth) main .bg-amber-50.rounded-2xl button:hover{backgroun
 
 <!-- Классы темы задаём сразу в разметке. При добавлении th-hero через MutationObserver
      WebKit может пропустить стили Tailwind для только что открытого экрана. -->
-<body class="theme-v2 font-sans text-ink-900 antialiased">
+<body data-booting class="theme-v2 font-sans text-ink-900 antialiased">
 <div id="ege-splash" aria-hidden="true"><picture><source srcset="./logo-lockup-dark.svg" media="(prefers-color-scheme: dark)"><img src="./logo-lockup.svg" alt=""></picture></div>
 
 <svg width="0" height="0" style="position:absolute;opacity:0;pointer-events:none" aria-hidden="true">
@@ -270,7 +270,7 @@ body.theme-v2:not(.on-auth) main .bg-amber-50.rounded-2xl button:hover{backgroun
 
 <div class="min-h-screen flex flex-col">
   <header class="sticky top-0 z-30 bg-white/85 backdrop-blur border-b-2 border-route-500">
-    <div class="auth-ticker" aria-hidden="true"><div class="auth-ticker-track"><span>Аналитика пробных экзаменов в одном месте</span><span>ЕГЭ и ОГЭ, 8 предметов</span><span>Баллы за пробник — за пару минут</span><span>Прогноз результата и зоны роста</span><span>Отчёт для родителей в PDF</span><span>Ученики анонимны: только коды</span><span>Результаты приходят во ВКонтакте</span><span>Калькулятор баллов ЕГЭ и ОГЭ — бесплатно</span><span>3 ученика — бесплатно</span><span>Аналитика пробных экзаменов в одном месте</span><span>ЕГЭ и ОГЭ, 8 предметов</span><span>Баллы за пробник — за пару минут</span><span>Прогноз результата и зоны роста</span><span>Отчёт для родителей в PDF</span><span>Ученики анонимны: только коды</span><span>Результаты приходят во ВКонтакте</span><span>Калькулятор баллов ЕГЭ и ОГЭ — бесплатно</span><span>3 ученика — бесплатно</span></div></div>
+    <div class="auth-ticker" aria-hidden="true"><div class="auth-ticker-track"><span>Аналитика пробных экзаменов в одном месте</span><span>ЕГЭ и ОГЭ, 8 предметов</span><span>Баллы за пробник — за пару минут</span><span>Прогноз результата и зоны роста</span><span>Отчёт для родителей в PDF</span><span>Ученики анонимны: только коды</span><span>Результаты во ВКонтакте и Telegram</span><span>Калькулятор баллов ЕГЭ и ОГЭ — бесплатно</span><span>3 ученика — бесплатно</span><span>Аналитика пробных экзаменов в одном месте</span><span>ЕГЭ и ОГЭ, 8 предметов</span><span>Баллы за пробник — за пару минут</span><span>Прогноз результата и зоны роста</span><span>Отчёт для родителей в PDF</span><span>Ученики анонимны: только коды</span><span>Результаты во ВКонтакте и Telegram</span><span>Калькулятор баллов ЕГЭ и ОГЭ — бесплатно</span><span>3 ученика — бесплатно</span></div></div>
     <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
       <button id="logo-btn" class="flex items-center text-left" aria-label="ЕГЭ_Map — на главную" title="ЕГЭ_Map">
         <img src="./logo-lockup.svg" alt="ЕГЭ_Map" class="logo-full">
@@ -332,8 +332,8 @@ body.theme-v2:not(.on-auth) main .bg-amber-50.rounded-2xl button:hover{backgroun
         <div id="footer-links" class="flex flex-col sm:flex-row gap-8 sm:gap-16"></div>
       </div>
       <div class="mt-8 pt-5 border-t border-gray-100 flex flex-col md:flex-row md:items-start md:justify-between gap-4 text-xs text-ink-700 leading-relaxed">
-        <p class="max-w-xl">ЕГЭ считается по официальной шкале перевода в тестовые баллы, ОГЭ — по федеральной шкале отметок Рособрнадзора, в регионах границы могут отличаться.
-        Прогноз — диапазон по взвешенному тренду, а не обещание результата.</p>
+        <p class="max-w-xl">Шкалы 2026 года. Для ОГЭ использованы рекомендации Рособрнадзора, в регионах границы могут отличаться.
+        Прогноз по пробникам не гарантирует результат экзамена.</p>
         <p class="md:text-right md:shrink-0 flex flex-wrap md:justify-end items-center gap-x-3 gap-y-1">
           <button data-legal="offer" class="legal-link font-semibold text-brand-600 hover:underline">Публичная оферта</button>
           <span class="text-ink-300" aria-hidden="true">·</span>
@@ -495,18 +495,18 @@ const PLAN_FEATURES = [
   "Восемь предметов ОГЭ и ЕГЭ в одном кабинете",
   "Разбор по всем заданиям спецификации ФИПИ",
   "Развёрнутые ответы разложены по критериям: видно, на каком именно критерии теряются баллы",
-  "Прогноз итогового балла с диапазоном",
+  "Диапазон результатов по полным пробникам",
   "Разделение учеников на классы с отдельной статистикой",
   "Экран класса и зоны роста: задания, где теряется больше всего баллов",
   "Личная ссылка с результатами для каждого ученика",
-  "Уведомления ВКонтакте: после каждого пробника ученик и родители получают балл, прогноз и темы для повторения",
+  "Уведомления во ВКонтакте и Telegram: после каждого пробника ученик и родители получают балл, прогноз и темы для повторения",
   "Сокращённые пробники: можно вносить набор заданий, а не весь вариант",
   "Импорт результатов из таблицы и отчёты по ученику и классу"
 ];
 const DEFAULT_PLAN = "free";
 const TOPUP_PRICE = 149, TOPUP_MAX = 5;
 // Акция запуска: зачёркнутая полная цена на карточках. Чтобы выключить — PROMO = null.
-const PROMO = {until:"31 октября", title:"Цена запуска"};
+const PROMO = null;
 const rub = t => Number(String(t||"").replace(/\D/g,""))||0;
 
 const FORECAST = {
@@ -756,7 +756,7 @@ const EGE_TASKS = {
   24:{max:1,title:"Виды информации в тексте",review:"Повторить функционально-смысловые типы речи и их признаки. Обратить внимание на рассуждение внутри повествования и на описание состояния, которые путают чаще всего."},
   25:{max:1,title:"Лексический анализ по тексту",review:"Повторить разряды лексики — синонимы, антонимы, фразеологизмы, устаревшие и разговорные слова. Обратить внимание на форму слова, потому что выписывать нужно строго так, как в тексте."},
   26:{max:1,title:"Средства связи предложений в тексте",review:"Повторить лексические и морфологические средства связи. Обратить внимание на указательные и личные местоимения, формы одного слова и связь именно с предыдущим предложением."},
-  27:{max:22,derived:true,title:"Сочинение (22 балла)",review:"Повторить структуру сочинения и требования каждого критерия. Обратить внимание на пояснение к каждому примеру и смысловую связь между ними, без которых К2 не даёт баллов, а объём меньше ста слов обнуляет работу."}
+  27:{max:22,derived:true,title:"Сочинение (22 балла)",review:"ЕГЭ 2027. При объёме менее 150 слов за сочинение ставят 0 по всем критериям. Для максимума по К2 приведите два подходящих примера из текста, поясните каждый, укажите и объясните смысловую связь между ними. Если оба примера пояснены, но связь не разобрана, по К2 можно получить 2 балла."}
 };
 
 const EGE_CRITERIA = {
@@ -912,7 +912,7 @@ const LITOGE_CRITERIA = {
   "5К9":{max:1,block:"Сочинение 5",task:5,title:"Соблюдение грамматических норм",zeroTrigger:{any:[{key:"5К1",max:0},{sumKeys:["5К1","5К2","5К3","5К4","5К5","5К6"],sumMax:6}]},review:"Повторить нормы управления, построение предложений с однородными членами и деепричастным оборотом."}
 };
 
-// Официальная федеральная шкала ОГЭ по литературе (перевод в отметку 2027)
+// Рекомендации Рособрнадзора по литературе, ОГЭ 2026
 const LITOGE_MARK_SCALE = [
   {mark:2, from:0,  to:15},
   {mark:3, from:16, to:24},
@@ -1496,7 +1496,7 @@ const EXAMS = {
     essayTitle:"Сочинение по критериям",
     scoreWord:"тестовый балл", scoreShort:"тестовый", scoreMax:100,
     chartMax:100, chartLabel:"Тестовый балл",
-    passValue:36, passNote:"порог для вузов — 36 тестовых баллов",
+    passValue:36, passNote:"ориентир приложения — 36 тестовых баллов",
     buckets:[{label:"ниже 36",test:v=>v<36},{label:"36–60",test:v=>v>=36&&v<=60},
              {label:"61–80",test:v=>v>60&&v<=80},{label:"81–100",test:v=>v>80}],
     scale:EGE_SCALE,
@@ -1514,7 +1514,7 @@ const EXAMS = {
     essayTitle:"Развёрнутые ответы и сочинение по критериям",
     scoreWord:"тестовый балл", scoreShort:"тестовый", scoreMax:100,
     chartMax:100, chartLabel:"Тестовый балл",
-    passValue:32, passNote:"порог для вузов — 32 тестовых балла",
+    passValue:32, passNote:"ориентир приложения — 32 тестовых балла",
     buckets:[{label:"ниже 32",test:v=>v<32},{label:"32–60",test:v=>v>=32&&v<=60},
              {label:"61–80",test:v=>v>60&&v<=80},{label:"81–100",test:v=>v>80}],
     scale:LIT_SCALE,
@@ -1554,7 +1554,7 @@ const EXAMS = {
     essayTitle:"Разбор по частям работы",
     scoreWord:"тестовый балл", scoreShort:"тестовый", scoreMax:100,
     chartMax:100, chartLabel:"Тестовый балл",
-    passValue:36, passNote:"порог для вузов — 36 тестовых баллов",
+    passValue:36, passNote:"ориентир приложения — 36 тестовых баллов",
     buckets:[{label:"ниже 36",test:v=>v<36},{label:"36–60",test:v=>v>=36&&v<=60},
              {label:"61–80",test:v=>v>60&&v<=80},{label:"81–100",test:v=>v>80}],
     scale:BIO_EGE_SCALE,
@@ -1598,7 +1598,7 @@ const EXAMS = {
     essayTitle:"Разбор по частям работы",
     scoreWord:"тестовый балл", scoreShort:"тестовый", scoreMax:100,
     chartMax:100, chartLabel:"Тестовый балл",
-    passValue:37, passNote:"порог для вузов — 37 тестовых баллов",
+    passValue:37, passNote:"ориентир приложения — 37 тестовых баллов",
     buckets:[{label:"ниже 37",test:v=>v<37},{label:"37–60",test:v=>v>=37&&v<=60},
              {label:"61–80",test:v=>v>60&&v<=80},{label:"81–100",test:v=>v>80}],
     scale:GEO_EGE_SCALE,
@@ -1642,7 +1642,7 @@ const EXAMS = {
     essayTitle:"Разбор по частям работы",
     scoreWord:"тестовый балл", scoreShort:"тестовый", scoreMax:100,
     chartMax:100, chartLabel:"Тестовый балл",
-    passValue:36, passNote:"порог для вузов — 36 тестовых баллов",
+    passValue:36, passNote:"ориентир приложения — 36 тестовых баллов",
     buckets:[{label:"ниже 36",test:v=>v<36},{label:"36–60",test:v=>v>=36&&v<=60},
              {label:"61–80",test:v=>v>60&&v<=80},{label:"81–100",test:v=>v>80}],
     scale:PHYS_EGE_SCALE,
@@ -1686,7 +1686,7 @@ const EXAMS = {
     essayTitle:"Разбор по частям работы",
     scoreWord:"тестовый балл", scoreShort:"тестовый", scoreMax:100,
     chartMax:100, chartLabel:"Тестовый балл",
-    passValue:36, passNote:"порог для вузов — 36 тестовых баллов",
+    passValue:36, passNote:"ориентир приложения — 36 тестовых баллов",
     buckets:[{label:"ниже 36",test:v=>v<36},{label:"36–60",test:v=>v>=36&&v<=60},
              {label:"61–80",test:v=>v>60&&v<=80},{label:"81–100",test:v=>v>80}],
     scale:CHEM_EGE_SCALE,
@@ -1730,7 +1730,7 @@ const EXAMS = {
     essayTitle:"Разбор по частям работы",
     scoreWord:"тестовый балл", scoreShort:"тестовый", scoreMax:100,
     chartMax:100, chartLabel:"Тестовый балл",
-    passValue:40, passNote:"порог для вузов — 40 тестовых баллов",
+    passValue:40, passNote:"ориентир приложения — 40 тестовых баллов",
     buckets:[{label:"ниже 40",test:v=>v<40},{label:"40–60",test:v=>v>=40&&v<=60},
              {label:"61–80",test:v=>v>60&&v<=80},{label:"81–100",test:v=>v>80}],
     scale:INF_EGE_SCALE,
@@ -1863,7 +1863,8 @@ function zeroingHint(){
   const names=deps.length>3 ? `${deps.slice(0,3).join(", ")} и ещё ${deps.length-3}` : deps.join(", ");
   return {trigger:rule.key, title:ESSAY_CRITERIA[rule.key].title, cond, names, one:deps.length===1};
 }
-const toSecondary = (p,essay,scores) => EXAMS[state.exam].score(p,essay||{},scores||{}).value;
+// Баллы в шкалах дискретны. Дробные значения возможны только в модели прогноза.
+const toSecondary = (p,essay,scores) => EXAMS[state.exam].score(Math.round(p),essay||{},scores||{}).value;
 
 /* =========================================================================
    4. РЕЖИМЫ И ЭКРАНЫ
@@ -2100,7 +2101,7 @@ function buildExam(raw){
     const taskCount=Object.keys(scores).filter(t=>!EGE_TOPICS[t].derived).length+(essayTasks||(hasEssay?1:0));
     return {
       date, key: date?isoDate(date):String(raw.date||"nodate"),
-      label: date?formatDate(date):"Набор",
+      id:raw.id, label: date?formatDate(date):"Набор",
       fullLabel: (date?formatDate(date,true)+" · ":"")+"набор заданий",
       scores, essay, hasEssay, comment: raw.comment||"",
       isSet:true, setMax, taskCount,
@@ -2175,7 +2176,7 @@ const api = {
     const byStudent={};
     (exams||[]).forEach(row=>{
       (byStudent[row.student_id]=byStudent[row.student_id]||[])
-        .push({id:row.id,date:row.exam_date,results:row.results,essay:row.essay});
+        .push({id:row.id,date:row.exam_date,results:row.results,essay:row.essay,comment:row.comment});
     });
     return {
       classes:(classes||[]).map(c=>({id:c.id,name:c.name,exam:c.exam_type||"ege"})),
@@ -2234,8 +2235,20 @@ const api = {
     if(error) throw new Error("Не удалось удалить пробник. Проверьте соединение и обновите страницу.");
     if(data?.length!==1) throw new Error("Пробник не найден или недоступен. Обновите страницу.");
   },
-  async saveExam(studentId,date,results,essay,comment,isSet){
+  async saveExam(studentId,date,results,essay,comment,isSet,manual){
     if(isSet) results={...results,[SET_MARK]:1};
+    if(manual){
+      const values={results,essay,comment:comment||null};
+      const table=db.from("exams");
+      const query=manual.replaceId
+        ? table.update(values).eq("id",manual.replaceId).eq("student_id",studentId).eq("exam_date",date)
+        : table.insert({...values,student_id:studentId,exam_date:date});
+      const {data,error}=await query.select("id");
+      if(error?.code==="23505") throw new Error("За эту дату уже есть работа. Обновите страницу и проверьте её перед заменой.");
+      if(error) throw new Error(error.message);
+      if(data?.length!==1) throw new Error("Запись не подтверждена. Обновите страницу и проверьте дату.");
+      return;
+    }
     const {error}=await db.from("exams")
       .upsert({student_id:studentId,exam_date:date,results,essay,comment:comment||null},{onConflict:"student_id,exam_date"});
     if(error) throw new Error(error.message);
@@ -2394,14 +2407,22 @@ function forecast(student,report){
   const lowestTask=[...report].sort((a,b)=>a.rate-b.rate||a.task-b.task)[0]||null;
   const base={top3,lowestTask,recoverable:Math.round(recoverable*10)/10,stepsLeft:0,r2:0,reliable:false,sigma:Math.max(FORECAST.minSigma,spread)};
 
-  if(n<3){
-    const lowP=Math.max(0,last.primary-base.sigma), highP=Math.min(MAX_PRIMARY,last.primary+base.sigma);
-    return {...base,note:"Пробников меньше трёх, поэтому тренд не строим и показываем коридор по разбросу результатов.",
-      basePrimary:last.primary,baseSecondary:last.secondary,
-      lowSecondary:toSecondary(lowP,ref,refScores),highSecondary:toSecondary(highP,ref,refScores),
-      potentialPrimary:Math.min(MAX_PRIMARY,last.primary+recoverable),
-      potentialSecondary:toSecondary(Math.min(MAX_PRIMARY,last.primary+recoverable),ref,refScores)};
+  // Границы отметок расширяем до достижимых целых баллов. Для 100-балльных
+  // шкал сохраняем прежнее округление. Эти же числа идут в график и отчёты.
+  function project(center,sigma){
+    const marks=EXAMS[state.exam].scale===null;
+    const clamp=v=>Math.min(MAX_PRIMARY,Math.max(0,v));
+    const lowPrimary=clamp(marks?Math.floor(center-sigma):Math.round(center-sigma));
+    const highPrimary=clamp(marks?Math.ceil(center+sigma):Math.round(center+sigma));
+    const basePrimary=clamp(Math.round(center));
+    const potentialPrimary=clamp(Math.round(center+recoverable));
+    const convert=p=>toSecondary(p,ref,refScores);
+    return {lowPrimary,highPrimary,basePrimary,potentialPrimary,
+      lowSecondary:convert(lowPrimary),highSecondary:convert(highPrimary),
+      baseSecondary:convert(basePrimary),potentialSecondary:convert(potentialPrimary)};
   }
+  if(n<3) return {...base,...project(last.primary,base.sigma),
+    note:"Пока меньше трёх полных пробников. Диапазон построен вокруг последнего результата без продления тренда."};
 
   const xs=e.map((_,i)=>i);
   const w=xs.map(i=>Math.pow(FORECAST.recencyWeight,n-1-i));
@@ -2422,12 +2443,8 @@ function forecast(student,report){
   const anchor=FORECAST.anchorMix*last.primary+(1-FORECAST.anchorMix)*fit[n-1];
 
   if(r2<FORECAST.minR2){
-    return {...base,r2,sigma,stepsLeft,note:"Результаты нестабильны и устойчивого тренда нет, поэтому показан коридор по разбросу.",
-      basePrimary:Math.round(anchor),baseSecondary:toSecondary(anchor,ref,refScores),
-      lowSecondary:toSecondary(Math.max(0,anchor-sigma),ref,refScores),
-      highSecondary:toSecondary(Math.min(MAX_PRIMARY,anchor+sigma),ref,refScores),
-      potentialPrimary:Math.round(Math.min(MAX_PRIMARY,anchor+recoverable)),
-      potentialSecondary:toSecondary(Math.min(MAX_PRIMARY,anchor+recoverable),ref,refScores)};
+    return {...base,...project(anchor,sigma),r2,sigma,stepsLeft,
+      note:"Устойчивого тренда нет. Диапазон рассчитан без продления тренда."};
   }
 
   const slopeEff=slope*Math.min(1,r2);
@@ -2437,13 +2454,12 @@ function forecast(student,report){
     p+=slopeEff*Math.pow(FORECAST.stepDecay,k)*headroom;
   }
   p=Math.max(0,Math.min(MAX_PRIMARY,p));
-  return {...base,r2,sigma,stepsLeft,reliable:true,slopePerExam:slope,
-    basePrimary:Math.round(p),baseSecondary:toSecondary(p,ref,refScores),
-    lowSecondary:toSecondary(Math.max(0,p-sigma),ref,refScores),
-    highSecondary:toSecondary(Math.min(MAX_PRIMARY,p+sigma),ref,refScores),
-    potentialPrimary:Math.round(Math.min(MAX_PRIMARY,p+recoverable)),
-    potentialSecondary:toSecondary(Math.min(MAX_PRIMARY,p+recoverable),ref,refScores),note:null};
+  return {...base,...project(p,sigma),r2,sigma,stepsLeft,reliable:true,slopePerExam:slope,note:null};
 }
+const forecastLabel=fc=>fc.reliable?"Ориентир через два полных пробника":"Диапазон без продления тренда";
+const forecastContext=fc=>forecastLabel(fc)+". Шкала 2026 года. "+
+  (["oge","mathoge"].includes(state.exam)?"Для отметки используются баллы за "+(state.exam==="oge"?"грамотность":"геометрию")+" из последней полной работы. ":"")+
+  "Сценарий роста предполагает возврат "+Math.round(FORECAST.recoveryRate*100)+"% средних потерь по выбранным заданиям. Это условная оценка.";
 const snapshotExam=(st,key)=> key==="last" ? st.exams[st.exams.length-1] : (st.exams.find(e=>e.key===key)||null);
 
 // После сохранения пробника каждый канал проверяет подписку на сервере.
@@ -2478,7 +2494,7 @@ async function notifyBot(student,dateKey){
         "",
         `Баллы — ${ex.primary} из ${ex.setMax} (${ex.taskCount} ${plural(ex.taskCount,"задание","задания","заданий")})`,
       ];
-      if(fc) lines.push(`Прогноз по полным пробникам — ${fc.lowSecondary}–${fc.highSecondary}`);
+      if(fc) lines.push(`${forecastLabel(fc)} — ${fc.lowSecondary}–${fc.highSecondary}`);
       const weak=weakTopics();
       if(weak.length){ lines.push("","📌 Темы для повторения:",...weak); }
       if(ex.comment) lines.push("",`💬 ${escHtml(ex.comment)}`);
@@ -2497,7 +2513,7 @@ async function notifyBot(student,dateKey){
       "",
       `Первичный балл — ${ex.primary}/${P.maxPrimary}`,
       `${escHtml(cap1(P.scoreWord))} — ${ex.scoreText}/${P.scoreMax}${deltaText}`,
-      `Прогноз — ${fc.lowSecondary}–${fc.highSecondary}`,
+      `${forecastLabel(fc)} — ${fc.lowSecondary}–${fc.highSecondary}`,
     ];
     if(weak.length){ lines.push("","📌 Темы для повторения:",...weak); }
     if(ex.comment) lines.push("",`💬 ${escHtml(ex.comment)}`);
@@ -3011,7 +3027,7 @@ const FAQ=[
   {q:"Что делать, если ученик писал не весь вариант, а только часть заданий?",
    a:"На экране «Ввести пробник» выберите «Набор заданий» и заполните только те задания, которые были в работе. Остальные не попадут в статистику и будут отмечены серой ячейкой. Баллы набора войдут в разбор по заданиям и в зоны роста, но тестовый балл и прогноз по нему не считаются: сумма за часть работы несравнима с полным вариантом. В режиме «Стандартный вариант» пустое поле считается нулём."},
   {q:"Насколько точен прогноз?",
-   a:"Это диапазон, а не обещание балла. Он строится по тому, как менялись результаты ученика, причём последние пробники важнее первых. Если пробников меньше трёх или результаты скачут, приложение так и пишет: «тренда нет»."},
+   a:"При устойчивом тренде показан ориентир через два полных пробника. Последние работы влияют на него сильнее. Если полных работ меньше трёх или тренд неустойчив, диапазон рассчитывается без продления тренда. Вероятность результата на экзамене приложение не оценивает."},
   {q:"Какие предметы поддерживаются?",
    a:"ОГЭ и ЕГЭ по русскому языку, литературе, математике, биологии, географии, физике, химии и информатике. Предмет выбирается при входе, а потом переключается в шапке: классы и ученики разных предметов хранятся отдельно. Профильной математики пока нет."},
   {q:"Как считается математика?",
@@ -3021,7 +3037,7 @@ const FAQ=[
   {q:"Есть ли профильная математика?",
    a:"Пока нет. Добавим, когда прояснятся изменения в разбалловке профильного уровня."},
   {q:"Как считается литература?",
-   a:"По спецификации ФИПИ 2026: задания 1–3 и 6–8 по одному баллу, задания 4 и 9 по четыре, задания 5 и 10 по семь, сочинение 11 — двадцать. Максимум 48 первичных баллов, перевод в тестовые по официальной шкале, порог для вузов 32."},
+   a:"По спецификации ФИПИ 2026: задания 1–3 и 6–8 по одному баллу, задания 4 и 9 по четыре, задания 5 и 10 по семь, сочинение 11 — двадцать. Максимум 48 первичных баллов, перевод в тестовые по шкале 2026 года. Ориентир приложения — 32 балла. Условия приёма уточняйте в выбранном вузе."},
   {q:"Почему аналитика литературы разбита по номерам заданий?",
    a:"Потому что у каждого развёрнутого ответа свои критерии: у заданий 4 и 9 два критерия, у 5 и 10 три, у сочинения девять. Разделы «Тест», «№4», «№5», «№9», «№10» и «№11» показывают, где именно теряются баллы."},
   {q:"Поддерживается ли ОГЭ?",
@@ -3038,8 +3054,8 @@ const FAQ=[
    a:"По правилам ФИПИ часть критериев обнуляется, если за главный критерий поставлен 0 (или слишком мало баллов). Приложение следит за этим само: как только вы ставите такой балл, зависимые поля становятся серыми и в них автоматически стоит 0. Пример для сочинения ЕГЭ по русскому языку: за К1 «Позиция автора» поставили 0, и К2 «Комментарий» и К3 «Собственное отношение» тоже становятся 0, даже если ученик что-то написал. В литературе 0 за критерий «Раскрытие темы» обнуляет остальные критерии сочинения. Наведите на серую клетку, чтобы увидеть причину."},
 {q:"Что такое «зоны роста»?",
    a:"Это задания, на которых ученик (или весь класс) теряет больше всего баллов. Приложение само находит их по внесённым пробникам и подсказывает, что повторить. Смотреть зоны роста можно в карточке ученика и на вкладке «Класс»."},
-{q:"Как работают уведомления ВКонтакте?",
-   a:"На странице ученика есть кнопка «Подключить ВКонтакте». Ученик или родитель нажимает её, в диалоге с сообществом ЕГЭ_Map подтверждает согласие кнопкой «Согласен(на)» — и подписка оформлена. После каждого нового пробника в личные сообщения приходит короткая карточка: балл, что изменилось с прошлого раза, прогноз и темы для повторения. Мы знаем только код ученика, не имя. Отписаться можно в любой момент: напишите сообществу «Стоп»."},
+{q:"Как работают уведомления во ВКонтакте и Telegram?",
+   a:"Выберите канал в кабинете ученика. Во ВКонтакте подтвердите подписку кнопкой «Согласен(на)». В Telegram запустите бота по ссылке из кабинета ученика. В уведомлении могут быть баллы, прогноз, темы для повторения, комментарий учителя и личная ссылка. Для отписки напишите «Стоп» сообществу ВКонтакте или отправьте /stop боту Telegram."},
 {q:"Что будет с данными, если я перестану пользоваться?",
    a:"Данные останутся в вашем аккаунте. По запросу я их полностью удалю."}
 ];
@@ -3397,7 +3413,7 @@ const HELP_STEPS=[
       <span class="px-2.5 py-1.5 rounded-lg bg-brand-50 text-brand-700 font-mono font-bold text-xs">2 / 4</span>
     </div>`},
   {icon:"4", title:"Смотрите разбор",
-   body:`Нажмите на карточку ученика (клик по коду в списке «Ученики») и увидите прогноз балла к экзамену, сильные и слабые задания и зоны роста — три задания, где ученик теряет больше всего баллов, и что по ним повторить. На вкладке «Класс» — то же самое по всей группе: средний балл, разброс, сводная таблица по каждому заданию и по каждому ученику, чтобы сразу видеть, кому что подтянуть.`,
+   body:`Нажмите на карточку ученика (клик по коду в списке «Ученики») и увидите ориентир по полным пробникам, сильные и слабые задания и зоны роста — три задания, где ученик теряет больше всего баллов, и что по ним повторить. На вкладке «Класс» — то же самое по всей группе: средний балл, разброс, сводная таблица по каждому заданию и по каждому ученику, чтобы сразу видеть, кому что подтянуть.`,
    action:{label:"Открыть вкладку «Класс» →", screen:"screen-group"},
    visual:`<video controls preload="none" playsinline poster="./video/instr-04-smotrite-razbor.jpg" class="mt-3 mb-1 w-full rounded-2xl bg-ink-900 aspect-video" aria-label="Видео-инструкция: как смотреть разбор ученика и класса"><source src="./video/instr-04-smotrite-razbor.mp4" type="video/mp4"></video>`},
   {icon:"5", title:"Скачайте отчёт для родителей",
@@ -3408,7 +3424,7 @@ const HELP_STEPS=[
       <span class="px-3 py-1.5 rounded-full bg-route-500 text-ink-900 font-bold">Скачать HTML (страница)</span>
     </div>`},
   {icon:"6", title:"Отправьте ученику ссылку",
-   body:`Чтобы ученик получил доступ к баллам, внизу карточки ученика нажмите на кнопку «Ссылка ученику», после чего отправьте её ученику. Это персональная ссылка: она не требует входа и пароля и не показывает данные других учеников класса.¶На этой же странице у ученика есть кнопка «Подключить ВКонтакте». Отправлять отдельную ссылку не нужно — всё в одной ссылке. Подписка не включается автоматически: ученик или родитель должен сам нажать кнопку и подтвердить согласие кнопкой «Согласен(на)» в диалоге с сообществом. После этого в личные сообщения будет приходить короткая карточка после каждого нового пробника: балл, изменение к прошлому разу, прогноз и темы, которые стоит повторить. Мы знаем только код ученика, не имя. Отписаться можно в любой момент: напишите сообществу «Стоп».`,
+   body:`Чтобы ученик получил доступ к баллам, внизу карточки ученика нажмите на кнопку «Ссылка ученику», после чего отправьте её ученику. Это персональная ссылка: она не требует входа и пароля и не показывает данные других учеников класса.¶Во ВКонтакте подтвердите подписку кнопкой «Согласен(на)». В Telegram запустите бота по ссылке из кабинета ученика. В уведомлении могут быть баллы, прогноз, темы для повторения, комментарий учителя и личная ссылка. Для отписки напишите «Стоп» сообществу ВКонтакте или отправьте /stop боту Telegram.`,
    action:{label:"Показать кнопку у первого ученика →", screen:"screen-list", sel:".share-btn"},
    done:()=>state.students.some(st=>st.shareToken),
    visual:`<video controls preload="none" playsinline poster="./video/instr-06-ssylka-ucheniku.jpg" class="mt-3 mb-1 w-full rounded-2xl bg-ink-900 aspect-video" aria-label="Видео-инструкция: как отправить ученику личную ссылку"><source src="./video/instr-06-ssylka-ucheniku.mp4" type="video/mp4"></video><div class="mt-3 inline-flex items-center gap-2 rounded-xl border border-gray-100 bg-paper px-3 py-2 text-xs">
@@ -3590,7 +3606,7 @@ const AUTH_DEMO=[
   {tab:"Ученик", html:()=>`
     <div class="auth-swap grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 items-end">
       <div>
-        <div class="text-[11px] uppercase tracking-wide text-ink-500">прогноз к экзамену</div>
+        <div class="text-[11px] uppercase tracking-wide text-ink-500">ориентир по пробникам</div>
         <div class="flex items-baseline gap-2 mt-1"><span id="auth-count" class="font-mono font-bold text-5xl tnum leading-none" data-to="74">0</span>
           <span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-600 text-xs font-bold tnum">↑ 6</span></div>
       </div>
@@ -3617,7 +3633,7 @@ const AUTH_DEMO=[
       <div class="flex items-center justify-between rounded-xl bg-paper px-3.5 py-2.5"><span class="text-ink-500">Что повторить</span><b>задания 8 и 12</b></div>
       <div class="flex flex-wrap gap-2 pt-1">
         <span class="auth-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-ink-900 text-white text-xs font-bold">PDF для родителей</span>
-        <span class="auth-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-route-tint text-route-700 text-xs font-bold">Карточка во ВКонтакте</span>
+        <span class="auth-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-route-tint text-route-700 text-xs font-bold">ВКонтакте и Telegram</span>
       </div>
     </div>`}
 ];
@@ -3944,13 +3960,13 @@ const TG_ICON_BIG=`<svg viewBox="0 0 24 24" class="w-9 h-9 shrink-0" role="img" 
 function botConnectMarkup(student,early){
   const items=[];
   if(VK_BOT_LINK) items.push({icon:VK_ICON_SVG,name:"ВКонтакте",href:VK_BOT_LINK+student.shareToken,stop:"напишите «Стоп»"});
-  if(TELEGRAM_BOT_ENABLED) items.push({icon:TG_ICON_BIG,name:"Telegram",href:BOT_LINK+student.shareToken,stop:"команда /stop"});
+  if(TELEGRAM_BOT_ENABLED) items.push({icon:TG_ICON_BIG,name:"Telegram",href:BOT_LINK+student.shareToken,stop:"отправьте /stop"});
   return items.map(i=>`
     <div class="${early?"":"mb-6 "}bg-white rounded-2xl shadow-soft p-4 sm:p-5 flex flex-wrap items-center gap-3">
       ${i.icon}
       <div class="flex-1 min-w-[180px]">
         <div class="font-display font-bold text-sm">${early?`Подключи ${i.name} заранее`:`Получать баллы ${i.name==="ВКонтакте"?"ВКонтакте":"в Telegram"}`}</div>
-        <p class="text-xs text-ink-700">${early?`Тогда после первого же пробника результат придёт к тебе сам.`:`После каждого пробника — балл, прогноз и что повторить.`} Без имени, отписаться можно в любой момент (${i.stop}).</p>
+        <p class="text-xs text-ink-700">${early?`Тогда после первого же пробника результат придёт к тебе сам.`:`После каждого пробника — балл, прогноз и что повторить.`} В сообщении возможны комментарий и личная ссылка. Чтобы отписаться, ${i.stop}.</p>
       </div>
       <a href="${escAttr(i.href)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-full bg-route-500 hover:bg-route-600 text-ink-900 text-sm font-bold transition whitespace-nowrap">Подключить ${i.name}</a>
     </div>`).join("");
@@ -4073,7 +4089,7 @@ function renderStudentList(){
       </div>`:""}
 
     ${state.mode==="demo"?`<div class="bg-amber-50 text-amber-800 rounded-2xl p-4 text-sm mb-6">
-      База не подключена, показан вымышленный ученик.</div>`:""}
+      ${!db?"Сервис недоступен. Открыт пример. ":""}Демокласс ${escHtml(state.classes[0].name)} · ${state.students.length} вымышленных учеников. Изменения не сохраняются.</div>`:""}
 
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
       ${visible.map(st=>{
@@ -4548,7 +4564,7 @@ function openAddStudents(){
       <h2 class="font-display font-extrabold text-xl mb-1">Добавить учеников</h2>
       <p class="text-sm text-ink-500 mb-5 leading-relaxed">
         Ученик добавляется по коду вида <span class="font-mono">11А-07</span>. Фамилию можно вписать потом в «Расшифровке кодов» внизу экрана «Ученики»: её увидите только вы.
-        Свободно ${free} ${plural(free,"место","места","мест")}.
+        Свободно ${free} ${plural(free,"место","места","мест")}. Лимит общий для всех предметов. Каждый новый код занимает одно место.
       </p>
 
       <label class="block mb-4">
@@ -4967,7 +4983,7 @@ function renderGroup(){
                     data-label="Задание ${escAttr(r.task)}" data-title="${escAttr(topic.title)}" data-rule="${escAttr(topic.review)}" tabindex="0">${r.task}</span>
                   <span class="ml-2 text-xs text-ink-500 hidden md:inline">${escHtml(topic.title)}</span>
                 </th>
-                <td class="px-3 py-1.5 text-right font-mono text-xs tnum ${pc<50?"text-rose-600":"text-ink-500"}">${pc}%</td>
+                <td class="px-3 py-1.5 text-right font-mono text-xs tnum ${pc<50?"text-rose-600":"text-ink-500"}"><button type="button" aria-expanded="false" aria-label="Разбор задания ${r.task}, выполнено на ${pc}%">${pc}%</button></td>
                 ${g.entries.map(x=>{
                   const st=cellStyle(r.byStudent[x.student.id],maxScoreFor(r.task));
                   return `<td class="px-1.5 py-1 text-center"><span class="cell ${st.cls}">${st.text}</span></td>`;}).join("")}
@@ -4989,14 +5005,16 @@ function renderGroup(){
     tr.onclick=e=>{
       if(e.target.closest(".task-chip")) return;
       const next=tr.nextElementSibling;
-      if(next&&next.dataset.detail){ next.remove(); return; }
+      const trigger=tr.querySelector("button[aria-expanded]");
+      if(next&&next.dataset.detail){ next.remove(); trigger.setAttribute("aria-expanded","false"); return; }
+      trigger.setAttribute("aria-expanded","true");
       const r=g.rows.find(x=>x.task===+tr.dataset.task);
       const detail=document.createElement("tr");
       detail.dataset.detail="1";
       detail.innerHTML=`<td colspan="${g.entries.length+noExamStudents.length+2}" class="bg-paper px-4 py-3 text-xs leading-relaxed">
         ${r.fails.length?`<div class="mb-1"><span class="text-rose-600 font-semibold">Ноль баллов</span> <span class="font-mono">${escHtml(r.fails.join(", "))}</span></div>`:""}
         ${r.partial.length?`<div><span class="text-amber-600 font-semibold">Частично</span> <span class="font-mono">${escHtml(r.partial.join(", "))}</span></div>`:""}
-        ${(!r.fails.length&&!r.partial.length)?`<span class="text-emerald-600">Задание закрыто всем классом на максимум.</span>`:""}
+        ${(!r.fails.length&&!r.partial.length)?`<span class="text-emerald-600">У всех, кто выполнял задание, максимальный балл.</span>`:""}
       </td>`;
       tr.after(detail);
     };
@@ -5227,8 +5245,34 @@ ${g.essayParts.map(part=>{
   <b>${escHtml(AUTHOR.name)}</b> — подготовка к ${escHtml(EXAMS[state.exam].fullName)}. ${escHtml(AUTHOR.brand)}<br>
   <a href="${escAttr(AUTHOR.channel)}">Telegram</a> · <a href="${escAttr(AUTHOR.maxChannel)}">MAX</a> · <a href="${escAttr(AUTHOR.vk)}">ВКонтакте</a>
 </div>
-<p class="note">В отчёте используются обезличенные коды учеников. ${escHtml(EXAMS[state.exam].passNote)}.${(state.exam==="oge"||state.exam==="mathoge")?" Отметка выставлена по федеральной шкале Рособрнадзора, регион вправе установить свои границы.":""}</p>
+<p class="note">В отчёте используются коды учеников и шкала 2026 года. ${escHtml(EXAMS[state.exam].passNote)}.${(state.exam==="oge"||state.exam==="mathoge")?" Отметка выставлена по федеральной шкале Рособрнадзора, регион вправе установить свои границы.":""}</p>
 </body></html>`;
+}
+
+function showReportModal(modal,opener=document.activeElement){
+  const title=modal.querySelector("h2").textContent;
+  modal.setAttribute("role","dialog");
+  modal.setAttribute("aria-modal","true");
+  modal.setAttribute("aria-label",title);
+  modal.querySelector("textarea").setAttribute("aria-label","Текст отчёта");
+  const siblings=[...document.body.children].filter(el=>!el.inert && !["SCRIPT","STYLE"].includes(el.tagName));
+  document.body.appendChild(modal);
+  siblings.forEach(el=>el.inert=true);
+  const observer=new MutationObserver(()=>{
+    if(modal.isConnected) return;
+    observer.disconnect();
+    siblings.forEach(el=>el.inert=false);
+    if(opener?.isConnected) opener.focus({preventScroll:true});
+  });
+  observer.observe(document.body,{childList:true});
+  modal.onkeydown=e=>{
+    if(e.key!=="Tab") return;
+    const items=[...modal.querySelectorAll("textarea,button:not(:disabled)")];
+    const index=items.indexOf(document.activeElement);
+    e.preventDefault();
+    items[(index+(e.shiftKey?-1:1)+items.length)%items.length].focus();
+  };
+  modal.querySelector("textarea").focus({preventScroll:true});
 }
 
 function openGroupReport(g,examLabel,groupName){
@@ -5259,7 +5303,7 @@ function openGroupReport(g,examLabel,groupName){
       </div>
       <p class="text-[11px] text-ink-500 mt-3">В файл входят оба графика, таблица по кодам, проценты по всем заданиям и критерии сочинения.</p>
     </div>`;
-  document.body.appendChild(modal);
+  showReportModal(modal,$("#group-report-btn"));
   modal.querySelector("#gr-close").onclick=()=>modal.remove();
   modal.onclick=e=>{if(e.target===modal)modal.remove();};
   modal.querySelector("#gr-pdf").onclick=async e=>{
@@ -5338,7 +5382,7 @@ function renderDashboard(student,readOnly,demo){
     ${s?summaryCardsMarkup(s,student.exams.length):`
     <div class="mb-6 bg-white rounded-2xl shadow-soft p-5 text-sm text-ink-500 leading-relaxed">
       Пока внесены только наборы заданий (${student.exams.length}). Они учтены в разборе по заданиям ниже,
-      а ${escHtml(SCORE_WORD)}, прогноз и график появятся после первого стандартного варианта.
+      а ${escHtml(SCORE_WORD)}, прогноз, график и отчёт появятся после первого стандартного варианта.
     </div>`}
     ${fc?forecastMarkup(fc):""}
     ${fc?scoreChartMarkup(fc):""}
@@ -5346,9 +5390,9 @@ function renderDashboard(student,readOnly,demo){
     <div class="mb-6">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
         <h2 class="font-display font-bold text-lg">Зоны роста</h2>
-        <span class="text-xs text-ink-500">три задания, где потеряно больше всего баллов</span>
+        <span class="text-xs text-ink-500">до трёх заданий с наибольшими потерями</span>
       </div>
-      <div class="grid gap-4 sm:grid-cols-3">${weakCardsMarkup(weakest,readOnly,classKey)}</div>
+      <div class="grid gap-4 sm:grid-cols-3">${weakCardsMarkup(weakest,readOnly,classKey,report.length)}</div>
     </div>
 
     ${essayMarkup(essay)}
@@ -5405,13 +5449,13 @@ function forecastMarkup(fc){
   // в первичных баллах — отметка сама по себе слишком грубая шкала для прогноза.
   const isOge=P.scale===null;
   const band=(low,high)=>isOge?`${low}–${high} первичных`:`${low}–${high}`;
-  const lowP=Math.max(0,Math.round(fc.basePrimary-fc.sigma));
-  const highP=Math.min(P.maxPrimary,Math.round(fc.basePrimary+fc.sigma));
+  const lowP=fc.lowPrimary;
+  const highP=fc.highPrimary;
   return `
   <div class="bg-white rounded-2xl shadow-soft p-5 sm:p-6 mb-6">
     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-5">
-      <h2 class="font-display font-bold text-lg">Прогноз к экзамену</h2>
-      <span class="text-xs text-ink-500">${fc.reliable?`надёжность тренда ${Math.round(fc.r2*100)}%`:"тренд недостоверен"}</span>
+      <h2 class="font-display font-bold text-lg">${forecastLabel(fc)}</h2>
+      <span class="text-xs text-ink-500">${fc.reliable?`R² тренда ${fc.r2.toFixed(2).replace(".",",")}`:"по имеющимся результатам"}</span>
     </div>
     <div class="grid gap-4 sm:grid-cols-3">
       <div class="bg-paper rounded-xl p-4">
@@ -5435,17 +5479,17 @@ function forecastMarkup(fc){
       </div>
     </div>
     ${fc.note?`<p class="text-xs text-ink-500 mt-4">${escHtml(fc.note)}</p>`:
-      `<p class="text-xs text-ink-500 mt-4">Модель взвешивает свежие пробники сильнее, гасит прирост по мере приближения к максимуму и расширяет диапазон при нестабильных результатах.</p>`}
+      `<p class="text-xs text-ink-500 mt-4">Свежие пробники весят больше. Два шага модели соответствуют двум полным работам независимо от интервала между ними. R² показывает соответствие линии прошлым результатам, а не вероятность сдачи.</p>`}
     ${P.id==="oge"?(()=>{
       const b3=OGE_MARK_SCALE.find(b=>b.mark===3),b4=OGE_MARK_SCALE.find(b=>b.mark===4),b5=OGE_MARK_SCALE.find(b=>b.mark===5);
       return `<p class="text-xs text-amber-700 mt-3 leading-relaxed">
-      Отметка считается по федеральной шкале Рособрнадзора: «3» с ${b3.from} баллов, «4» с ${b4.from} при ${b4.grammar} баллах за грамотность, «5» с ${b5.from} при ${b5.grammar} баллах за грамотность.
+      Отметка считается по рекомендациям Рособрнадзора 2026 года с учётом грамотности в последней полной работе. «3» с ${b3.from} баллов, «4» с ${b4.from} при ${b4.grammar} баллах за грамотность, «5» с ${b5.from} при ${b5.grammar} баллах за грамотность.
       <span class="font-semibold">Регион вправе установить свои границы</span>, поэтому итоговая отметка в вашей школе может отличаться.
     </p>`;})():""}
     ${P.id==="mathoge"?(()=>{
       const b3=MATH_OGE_MARK_SCALE.find(b=>b.mark===3),b4=MATH_OGE_MARK_SCALE.find(b=>b.mark===4),b5=MATH_OGE_MARK_SCALE.find(b=>b.mark===5);
       return `<p class="text-xs text-amber-700 mt-3 leading-relaxed">
-      Отметка считается по официальной шкале: «3» с ${b3.from} баллов, «4» с ${b4.from}, «5» с ${b5.from}, но не выше «2», если за геометрию набрано меньше ${MATH_OGE_GEOMETRY_MIN} баллов.
+      Отметка считается по рекомендациям Рособрнадзора 2026 года с учётом геометрии в последней полной работе. «3» с ${b3.from} баллов, «4» с ${b4.from}, «5» с ${b5.from}, но не выше «2», если за геометрию набрано меньше ${MATH_OGE_GEOMETRY_MIN} баллов.
       <span class="font-semibold">Регион вправе установить свои границы</span>, поэтому итоговая отметка в школе может отличаться.
     </p>`;})():""}
     ${P.id==="mathb"?(()=>{
@@ -5464,7 +5508,7 @@ function scoreChartMarkup(fc){
     <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
       <div>
         <h2 class="font-display font-bold text-lg">Динамика ${isMark?"первичного балла":"тестового балла"}</h2>
-        <p class="text-xs text-ink-500 mt-1">Каждая точка — написанный пробник, последний маркер — прогноз к экзамену${isMark?". Пунктиры показывают границы отметок «3», «4» и «5»":""}</p>
+        <p class="text-xs text-ink-500 mt-1">Каждая точка — написанный пробник, последний маркер — ориентир по пробникам${isMark?". Пунктиры показывают границы отметок «3», «4» и «5»":""}</p>
       </div>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-ink-500">
         <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 rounded-full bg-brand-500"></span>факт</span>
@@ -5476,8 +5520,8 @@ function scoreChartMarkup(fc){
   </div>`;
 }
 
-function weakCardsMarkup(weakest,readOnly,classKey){
-  if(!weakest.length) return `<div class="bg-white rounded-2xl shadow-soft p-6 text-sm text-ink-500 sm:col-span-3">Потерянных баллов нет, все задания выполнены на максимум.</div>`;
+function weakCardsMarkup(weakest,readOnly,classKey,checked){
+  if(!weakest.length) return `<div class="bg-white rounded-2xl shadow-soft p-6 text-sm text-ink-500 sm:col-span-3">${!checked?"Для разбора задания нужны баллы по всем его критериям.":`Проверено ${checked} ${plural(checked,"задание","задания","заданий")}. Потерь баллов нет.`}</div>`;
   return weakest.map(row=>{
     const topic=EGE_TOPICS[row.task]||{title:"Задание "+row.task,review:"Тема не описана."};
     const pc=Math.round(row.rate*100);
@@ -5740,12 +5784,12 @@ function drawStudentChart(exams,fc){
   // Экзамены без тестового балла (ОГЭ и оба уровня математики) рисуем в первичных
   // баллах — отметка сама по себе слишком грубая шкала для графика.
   const isOge=P.scale===null;
-  const labels=exams.map(e=>e.label).concat(["к экзамену"]);
+  const labels=exams.map(e=>e.label).concat(["ориентир"]);
   const n=exams.length;
   const val=e=>isOge?e.primary:e.secondary;
   const fcBase=isOge?fc.basePrimary:fc.baseSecondary;
-  const fcHigh=isOge?Math.min(P.maxPrimary,Math.round(fc.basePrimary+fc.sigma)):fc.highSecondary;
-  const fcLow=isOge?Math.max(0,Math.round(fc.basePrimary-fc.sigma)):fc.lowSecondary;
+  const fcHigh=isOge?fc.highPrimary:fc.highSecondary;
+  const fcLow=isOge?fc.lowPrimary:fc.lowSecondary;
   const actual=exams.map(val).concat([null]);
   const predicted=exams.map(()=>null); predicted[n-1]=val(exams[n-1]); predicted.push(fcBase);
   const high=exams.map(()=>null); high[n-1]=val(exams[n-1]); high.push(fcHigh);
@@ -5826,7 +5870,7 @@ function drawStudentChart(exams,fc){
           titleFont:{family:"Golos Text",size:12,weight:"700"},bodyFont:{family:"Golos Text",size:12},
           filter:item=>item.datasetIndex===1||item.datasetIndex===3,
           callbacks:{
-            title:i=>{const idx=i[0].dataIndex;return idx<n?"Пробник "+exams[idx].fullLabel:"Прогноз на экзамен";},
+            title:i=>{const idx=i[0].dataIndex;return idx<n?"Пробник "+exams[idx].fullLabel:forecastLabel(fc);},
             label:item=>{
               const i=item.dataIndex;
               if(item.datasetIndex===1&&i<n){
@@ -5860,8 +5904,8 @@ function drawStudentChart(exams,fc){
 function reportText(student,s,fc,weakest,essay){
   const P=EXAMS[state.exam];
   const isMark=P.scale===null;
-  const lowP=Math.max(0,Math.round(fc.basePrimary-fc.sigma));
-  const highP=Math.min(P.maxPrimary,Math.round(fc.basePrimary+fc.sigma));
+  const lowP=fc.lowPrimary;
+  const highP=fc.highPrimary;
   const lines=[
     `Ученик ${student.code} — результаты подготовки к ${P.fullName}`,``,
     `Последний пробник ${s.last.fullLabel}: ${s.last.primary} из ${MAX_PRIMARY} первичных баллов, ${SCORE_WORD} ${s.last.scoreText}.`,
@@ -5874,9 +5918,10 @@ function reportText(student,s,fc,weakest,essay){
       ? `  ${ex.fullLabel} — ${ex.primary} из ${ex.setMax} баллов (${ex.taskCount} ${plural(ex.taskCount,"задание","задания","заданий")})`
       : `  ${ex.fullLabel} — ${ex.primary} из ${MAX_PRIMARY} первичных, ${SCORE_WORD} ${ex.scoreText}`),
     ``,
+    forecastContext(fc),
     isMark
-      ? `Прогноз к экзамену: ${lowP}–${highP} первичных (это ${SCORE_WORD} ${fc.lowSecondary===fc.highSecondary?fc.lowSecondary:fc.lowSecondary+"–"+fc.highSecondary}), базовый сценарий ${fc.basePrimary} первичных (${SCORE_WORD} ${fc.baseSecondary}). При системной работе над темами ниже — до ${fc.potentialPrimary} первичных (${SCORE_WORD} ${fc.potentialSecondary}).`
-      : `Прогноз к экзамену: ${fc.lowSecondary}–${fc.highSecondary} баллов, базовый сценарий ${fc.baseSecondary}. При системной работе над темами ниже — до ${fc.potentialSecondary}.`,
+      ? `Диапазон — ${lowP}–${highP} первичных (это ${SCORE_WORD} ${fc.lowSecondary===fc.highSecondary?fc.lowSecondary:fc.lowSecondary+"–"+fc.highSecondary}), базовый сценарий ${fc.basePrimary} первичных (${SCORE_WORD} ${fc.baseSecondary}). При системной работе над темами ниже — до ${fc.potentialPrimary} первичных (${SCORE_WORD} ${fc.potentialSecondary}).`
+      : `Диапазон — ${fc.lowSecondary}–${fc.highSecondary} баллов, базовый сценарий ${fc.baseSecondary}. При системной работе над темами ниже — до ${fc.potentialSecondary}.`,
     ``,
     `Что повторить ближайшие недели:`
   ];
@@ -5993,6 +6038,7 @@ function reportDocument(student,s,fc,weakest,essay,images){
   <div><span class="lbl">Прогноз</span><span class="val">${fc.lowSecondary}–${fc.highSecondary}</span></div>
   <div class="dark"><span class="lbl">С проработкой тем</span><span class="val">${fc.potentialSecondary}</span></div>
 </div>
+<p class="hint">${escHtml(forecastContext(fc))}</p>
 ${images.score?`<img src="${images.score}" alt="Динамика баллов">`:""}
 <h2>Все пробники</h2>
 ${exams.some(e=>e.isSet)?`<p class="hint">«Набор заданий» — сокращённый пробник: баллы учтены в разборе по заданиям, но ${escHtml(SCORE_WORD)} и прогноз по нему не считаются.</p>`:""}
@@ -6098,7 +6144,7 @@ ${worst?`<p style="font-size:14px"><b>${worst.key} — ${escHtml(worst.meta.titl
   <a href="${escAttr(AUTHOR.maxChannel)}">MAX</a> ·
   <a href="${escAttr(AUTHOR.vk)}">ВКонтакте</a>
 </div>
-<p class="note">${escHtml(EXAMS[state.exam].passNote)}. Прогноз рассчитан по взвешенному тренду и не является гарантией результата.${(state.exam==="oge"||state.exam==="mathoge")?" Отметка выставлена по федеральной шкале Рособрнадзора, регион вправе установить свои границы.":""}</p>
+<p class="note">${escHtml(EXAMS[state.exam].passNote)}. Прогноз не гарантирует результат экзамена.${(state.exam==="oge"||state.exam==="mathoge")?" Отметка выставлена по федеральной шкале Рособрнадзора, регион вправе установить свои границы.":""}</p>
 </body></html>`;
 }
 
@@ -6118,6 +6164,49 @@ function loadHtml2pdf(){
     sc.onload=()=>res(); sc.onerror=()=>{ loadHtml2pdf.p=null; res(); };
     document.head.appendChild(sc);
   });
+}
+// html2pdf растрирует отчёт. Запоминаем положение строк в его копии DOM
+// после вставки разрывов страниц, чтобы поиск и выделение совпадали с печатью.
+function reportTextLines(root){
+  const origin=root.getBoundingClientRect();
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const range=document.createRange(), lines=[];
+  while(walker.nextNode()){
+    const node=walker.currentNode;
+    if(!node.data.trim()||node.parentElement.closest("style,script")) continue;
+    const size=parseFloat(getComputedStyle(node.parentElement).fontSize);
+    let line=null;
+    for(const word of node.data.matchAll(/\S+/gu)){
+      range.setStart(node,word.index);
+      range.setEnd(node,word.index+word[0].length);
+      const rect=range.getBoundingClientRect();
+      if(!rect.width||!rect.height) continue;
+      const y=rect.top-origin.top+rect.height/2;
+      if(!line||Math.abs(y-line.y)>1){
+        line={text:word[0],x:rect.left-origin.left,y,size};
+        lines.push(line);
+      }else line.text+=" "+word[0];
+    }
+  }
+  return lines;
+}
+async function addReportText(pdf,lines,margin){
+  const res=await fetch("./fonts/GolosText-pdf.ttf");
+  if(!res.ok) throw new Error("Не удалось загрузить шрифт PDF. Повторите попытку или скачайте HTML.");
+  const bytes=new Uint8Array(await res.arrayBuffer());
+  let font="";
+  for(let i=0;i<bytes.length;i+=8192) font+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  pdf.addFileToVFS("Golos.ttf",btoa(font));
+  pdf.addFont("Golos.ttf","Golos","normal");
+  pdf.setFont("Golos","normal");
+  const height=Math.floor(pdf.internal.pageSize.getHeight()-margin[0]-margin[2]);
+  for(const {text,x,y,size} of lines){
+    const page=Math.floor(y/height)+1;
+    if(page<1||page>pdf.getNumberOfPages()) continue;
+    pdf.setPage(page);
+    pdf.setFontSize(size*pdf.internal.scaleFactor);
+    pdf.text(text,margin[1]+x,margin[0]+y%height+size*.35,{renderingMode:"invisible"});
+  }
 }
 async function renderHtmlStringToPdf(full,filename){
   await loadHtml2pdf();
@@ -6148,16 +6237,21 @@ async function renderHtmlStringToPdf(full,filename){
       img.decode ? img.decode().catch(()=>{}) : Promise.resolve()));
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 
-    await window.html2pdf().set({
+    const margin=[30,24,36,24];
+    const worker=window.html2pdf().set({
       // Страница в пикселях с пропорциями A4 и шириной ровно под вёрстку отчёта (860 px + поля),
       // иначе html2pdf считает ширину A4 ≈ 748 px и обрезает правый край отчёта.
-      margin:[30,24,36,24],
+      margin,
       filename,
       image:{type:"jpeg",quality:0.95},
       html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",width:860,windowWidth:860,x:0,y:0,scrollX:0,scrollY:0},
       jsPDF:{unit:"px",format:[908,Math.round(908*297/210)],orientation:"portrait",hotfixes:["px_scaling"]},
       pagebreak:{mode:["css","legacy"]}
-    }).from(container).save();
+    }).from(container).toContainer();
+    const lines=reportTextLines(await worker.get("container"));
+    const pdf=await worker.toCanvas().toPdf().get("pdf");
+    await addReportText(pdf,lines,margin);
+    pdf.save(filename);
   } finally {
     document.body.removeChild(overlay);
   }
@@ -6197,7 +6291,7 @@ function openReport(student,s,fc,weakest,essay){
       </div>
       <p class="text-[11px] text-ink-500 mt-3">В скачиваемом файле есть график, таблица всех пробников, баллы за каждое задание и разбор сочинения по критериям. В отчёте указан код ученика, при отправке родителям подпишите имя вручную.</p>
     </div>`;
-  document.body.appendChild(modal);
+  showReportModal(modal,$("#report-btn"));
   modal.querySelector("#close-report").onclick=()=>modal.remove();
   modal.onclick=e=>{if(e.target===modal)modal.remove();};
   modal.querySelector("#dl-pdf").onclick=async e=>{
@@ -6316,7 +6410,7 @@ function renderEntry(preselectId){
         <div id="entry-note" class="text-[11px] text-amber-700 mb-4 leading-relaxed"></div>
         <button type="button" id="comment-toggle" class="w-full text-left text-xs font-semibold text-route-700 hover:text-route-900 transition mb-2">+ Добавить комментарий к пробнику</button>
         <div id="comment-wrap" class="hidden mb-3">
-          <textarea id="entry-comment" rows="3" maxlength="300" placeholder="На что ученику обратить внимание — увидит в личном кабинете и в уведомлении ВКонтакте"
+          <textarea id="entry-comment" rows="3" maxlength="300" placeholder="На что ученику обратить внимание — увидит в кабинете и в уведомлениях ВКонтакте и Telegram. Не указывайте имя или контакты"
             class="w-full px-3 py-2 rounded-xl bg-paper border border-gray-200 text-xs focus:border-route-500 outline-none transition resize-none"></textarea>
         </div>
         <button id="entry-save" class="w-full px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition mb-2 disabled:opacity-40" ${canEdit?"":"disabled"}>Сохранить пробник</button>
@@ -6520,9 +6614,21 @@ function renderEntry(preselectId){
       }
     }
     const comment=$("#entry-comment").value.trim();
+    const student=state.students.find(s=>s.id===studentId);
+    const previous=student?.exams.find(ex=>ex.key===date);
+    if(previous){
+      const proposed=buildExam({date,results:isSet?{...d.results,[SET_MARK]:1}:d.results,essay:d.essay});
+      const summary=ex=>ex.isSet?`набор, ${ex.primary} из ${ex.setMax}`:`полный вариант, ${ex.primary} из ${MAX_PRIMARY}`;
+      const warning=previous.comment&&!comment?"\nПрежний комментарий будет удалён.":"";
+      if(!confirm(`${student.code} · ${previous.fullLabel}\nБыло — ${summary(previous)}.\nСтанет — ${summary(proposed)}.${warning}\nЗаменить работу?`)){
+        btn.focus(); return;
+      }
+    }
+    let written=false;
     btn.textContent="Сохраняем…"; btn.disabled=true;
     try{
-      await api.saveExam(studentId,date,d.results,d.essay,comment,isSet);
+      await api.saveExam(studentId,date,d.results,d.essay,comment,isSet,{replaceId:previous?.id});
+      written=true;
       await reloadData();
       const st=state.students.find(x=>x.id===studentId);
       const ex=st?st.exams.find(x=>x.key===date):null;
@@ -6539,7 +6645,15 @@ function renderEntry(preselectId){
       if(st&&ex) notifyBot(st,date);
       inputs.forEach(i=>{i.value="";i.classList.remove("cell-filled","cell-glow");}); refresh(); applyEssayLocks(); clearDraft();
       $("#entry-comment").value=""; $("#comment-wrap").classList.add("hidden"); $("#comment-toggle").textContent="+ Добавить комментарий к пробнику";
-    }catch(err){ msg.innerHTML=`<span class="text-rose-600">${escHtml(err.message)}</span>`; }
+    }catch(err){
+      if(written){
+        clearDraft();
+        msg.textContent="Пробник сохранён. Не удалось обновить экран. Перезагрузите страницу перед продолжением.";
+        btn.textContent="Пробник сохранён";
+        return;
+      }
+      msg.textContent=err.message;
+    }
     btn.textContent="Сохранить пробник"; btn.disabled=false;
   };
 
@@ -7569,9 +7683,9 @@ window.addEventListener("error",e=>{ console.error("Ошибка приложе�
 renderChrome();
 installBackNavigation();
 // Заставка с логотипом: уходит, когда приложение определило режим и нарисовало первый экран
-function hideSplash(){ const sp=document.getElementById("ege-splash"); if(!sp) return; sp.style.opacity="0"; sp.style.pointerEvents="none"; setTimeout(()=>sp.remove(),500); }
+function hideSplash(){ document.body.removeAttribute("data-booting"); const sp=document.getElementById("ege-splash"); if(!sp) return; sp.style.opacity="0"; sp.style.pointerEvents="none"; setTimeout(()=>sp.remove(),500); }
 setTimeout(hideSplash,8000);
-boot().finally(hideSplash);
+boot().finally(()=>requestAnimationFrame(()=>requestAnimationFrame(hideSplash)));
 </script>
 </body>
 </html>

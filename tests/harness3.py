@@ -86,6 +86,9 @@ async def main():
             if 'supabase-js' in u or u.endswith('/vendor/supabase.js'): return await r.fulfill(body=FAKE_SUPABASE, content_type='application/javascript')
             if 'html2pdf' in u: return await r.fulfill(body='window.html2pdf=function(){return {set(){return this},from(){return this},save(){return Promise.resolve()},outputPdf(){return Promise.resolve(new Blob())}}};', content_type='application/javascript')
             if 'fonts.g' in u or '/fonts/' in u: return await r.fulfill(body='', content_type='text/css')
+            asset = u.removeprefix('http://app.test/')
+            if asset in ('logo-lockup.svg', 'logo-lockup-dark.svg', 'author.jpg', 'favicon.svg'):
+                return await r.fulfill(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', asset))
             return await r.abort()
         await page.route('**/*', route)
         await page.goto('http://app.test/')
