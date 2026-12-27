@@ -27,6 +27,7 @@
 
 <script src="./vendor/tailwind.js"></script>
 <script src="./vendor/chart.umd.min.js"></script>
+<script src="./funnel.js"></script>
 <script src="./vendor/supabase.js"></script>
 <link rel="preload" href="./fonts/ui-GolosText-cyrillic-721d01.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./fonts/golos.css">
@@ -515,8 +516,11 @@ const FORECAST = {
 };
 
 const hasBackend = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase);
+// В публичном демо не запускаем восстановление сессии даже у вошедшего учителя.
+const publicDemo=Boolean(new URLSearchParams(location.search).get("demo"));
+let confirmingSignup=new URLSearchParams(location.hash.slice(1)).get("type")==="signup";
 let db = null;
-try { if (hasBackend()) db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); }
+try { if (!publicDemo && hasBackend()) db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); }
 catch(e){ console.error("Supabase не инициализирован:", e); }
 
 /* =========================================================================
@@ -1796,7 +1800,7 @@ function applyExam(id){
   const p=EXAMS[id]?EXAMS[id]:EXAMS.ege;
   state.exam=p.id;
   state.subject=p.subjectId||"rus";
-  try{ localStorage.setItem(SUBJECT_KEY,state.subject); localStorage.setItem(STAGE_KEY,EXAM_FAMILY[p.id]||"ege"); }catch(e){}
+  if(state.mode==="teacher"||state.mode==="auth") try{ localStorage.setItem(SUBJECT_KEY,state.subject); localStorage.setItem(STAGE_KEY,EXAM_FAMILY[p.id]||"ege"); }catch(e){}
   TEST_BLOCK=p.testBlock||null;
   MAX_PRIMARY=p.maxPrimary;
   PASS_SCORE_UNIVERSITY=p.passValue;
@@ -2194,6 +2198,7 @@ const api = {
     if(userErr||!user) throw new Error("Сессия истекла, войдите заново.");
     const {data,error}=await db.from("classes").insert({name,teacher_id:user.id,exam_type:exam||"ege"}).select("id,name,exam_type").single();
     if(error) throw new Error(error.code==="23505"?"Класс с таким названием уже есть":error.message);
+    window.egeTrack?.("class_created");
     return data;
   },
   async renameClass(id,name){
@@ -2224,6 +2229,7 @@ const api = {
       : {name:it.code,teacher_id:user.id,class_id:it.classId||null,exam_type:it.exam||state.exam});
     const {error}=await db.from("students").insert(rows);
     if(error) throw new Error(error.code==="23505"?"Один из кодов уже используется":error.message);
+    if(!state.allStudents.length) window.egeTrack?.("first_student");
   },
   async removeStudent(id){
     const {error}=await db.from("students").delete().eq("id",id);
@@ -2247,11 +2253,12 @@ const api = {
       if(error?.code==="23505") throw new Error("За эту дату уже есть работа. Обновите страницу и проверьте её перед заменой.");
       if(error) throw new Error(error.message);
       if(data?.length!==1) throw new Error("Запись не подтверждена. Обновите страницу и проверьте дату.");
-      return;
+    }else{
+      const {error}=await db.from("exams")
+        .upsert({student_id:studentId,exam_date:date,results,essay,comment:comment||null},{onConflict:"student_id,exam_date"});
+      if(error) throw new Error(error.message);
     }
-    const {error}=await db.from("exams")
-      .upsert({student_id:studentId,exam_date:date,results,essay,comment:comment||null},{onConflict:"student_id,exam_date"});
-    if(error) throw new Error(error.message);
+    if(!state.allStudents.some(st=>st.rawExams?.length)) window.egeTrack?.("first_exam");
   },
   async loadShared(token){
     const {data,error}=await db.rpc("get_student_report",{token});
@@ -2669,6 +2676,8 @@ function destroyCharts(){ Object.values(state.charts).forEach(c=>c.destroy()); s
 
 function setMode(mode){ state.mode = MODES[mode] ? mode : "boot"; renderChrome(); }
 function showScreen(id){
+  if(id==="screen-pricing") window.egeTrack?.("pricing_interest");
+  if(id==="screen-import"&&state.mode==="teacher") window.egeTrack?.("import_open");
   state.screen = SCREENS.includes(id) ? id : "screen-loading";
   SCREENS.forEach(n=>$("#"+n).classList.toggle("hidden",n!==state.screen));
   document.body.classList.toggle("on-auth",state.screen==="screen-auth");
@@ -2752,8 +2761,9 @@ function renderChrome(){
   });
 
   const showNav = cfg.nav && NAV_SCREENS.includes(state.screen);
-  const items=[["screen-list","Ученики"],["screen-group","Класс"],["screen-entry","Ввести пробник"],["screen-pricing","Тарифы"],["screen-account","Кабинет"],["screen-help","Инструкция"]];
-    const navHtml = list => list.map(([id,l])=>{
+  const accountItem=state.mode==="demo"?["signup","Регистрация"]:["screen-account","Кабинет"];
+  const items=[["screen-list","Ученики"],["screen-group","Класс"],["screen-entry","Ввести пробник"],["screen-pricing","Тарифы"],accountItem,["screen-help","Инструкция"]];
+  const navHtml = list => list.map(([id,l])=>{
         const active=state.view===id;
     // «Тарифы» — овал с заливкой, чтобы бросался в глаза; на этой странице он тёмный
     const cls = id==="screen-pricing"
@@ -2767,7 +2777,10 @@ function renderChrome(){
   ["#main-nav","#mobile-nav"].forEach(sel=>{
     const el=$(sel); if(!el) return;
     el.innerHTML=htmlFor(sel);
-    el.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>route(b.dataset.nav));
+    el.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{
+      if(b.dataset.nav==="signup") location.assign("?signup=1");
+      else route(b.dataset.nav);
+    });
   });
 }
 function route(id){
@@ -2871,11 +2884,12 @@ async function boot(){
     history.replaceState(null,"",location.pathname+(params.toString()?"?"+params:"")+location.hash);
   }
   try{
-    if(!hasBackend() || !db || params.get("demo")){
+    if(publicDemo || !hasBackend() || !db){
       setMode("demo");
       applyExam("ege");
       applyDemoScope();
       renderStudentList(); showScreen("screen-list");
+      if(publicDemo) window.egeTrack?.("demo_view");
       return;
     }
     if(token){
@@ -2902,11 +2916,15 @@ async function boot(){
       showScreen("screen-auth");
       return;
     }
+    if(confirmingSignup){
+      window.egeTrack?.("signup_complete");
+      confirmingSignup=false;
+    }
     setMode("teacher");
     try{
       const saved=localStorage.getItem(SUBJECT_KEY);
       const savedStage=localStorage.getItem(STAGE_KEY);
-      if(SUBJECTS[saved] && !SUBJECTS[saved].exams.includes(state.exam)) applyExam(SUBJECTS[saved].exams[savedStage==="oge"?1:0]);
+      if(SUBJECTS[saved]) applyExam(SUBJECTS[saved].exams[savedStage==="oge"?1:0]);
     }catch(e){}
     state.email=session.user.email||"";
     const planData=await api.loadPlan();
@@ -2914,6 +2932,7 @@ async function boot(){
     state.enabledSubjects=planData.enabledSubjects||[];
     await reloadData();
     renderChrome(); renderStudentList(); showScreen("screen-list");
+    window.scrollTo({top:0,behavior:"instant"});
     checkReturnFromPayment();
     resumeBuyFromLanding();
   }catch(err){ fail(err && err.message ? err.message : String(err)); }
@@ -3099,7 +3118,7 @@ function renderPricing(){
           <div class="text-xs text-ink-500 mt-2">${escHtml(p.perSeat.replace("/место"," за место"))}, до ${escHtml(SEASON_END_LABEL)}</div>
         </div>
         <div class="mt-auto">${action}</div>
-        ${featured?`<div class="text-[11px] text-route-700 font-semibold text-center mt-2">Чаще всего выбирают репетиторы</div>`:""}
+        ${featured?`<div class="text-[11px] text-route-700 font-semibold text-center mt-2">Подходит для класса из 28 человек</div>`:""}
       </div>
     </div>`;
   };
@@ -3156,7 +3175,7 @@ function renderPricing(){
 
   $("#screen-pricing").querySelectorAll(".buy-btn").forEach(b=>b.onclick=()=>startPayment(b.dataset.buy,1,b));
   // До входа в аккаунт оплатить нельзя: сначала регистрация, потом выбор пакета в кабинете
-  $("#screen-pricing").querySelectorAll("[data-go-signup]").forEach(b=>b.onclick=()=>{ authMode="signup"; route("screen-auth"); });
+  $("#screen-pricing").querySelectorAll("[data-go-signup]").forEach(b=>b.onclick=()=>{ if(state.mode==="demo"){ location.assign("?signup=1"); return; } authMode="signup"; route("screen-auth"); });
   const pricingBack=$("#pricing-back");
   if(pricingBack) pricingBack.onclick=()=>route("screen-auth");
   const qtySel=$("#topup-qty"), topBtn=$("#topup-buy");
@@ -3682,16 +3701,20 @@ function startAuthDemo(){
   }
 }
 function renderAuth(){
+  if(authMode==="signup") window.egeTrack?.("signup_start");
   const prev=consentStore.read();
   const preChecked=Boolean(prev && prev.version===CONSENT_VERSION);
   let startSubject=state.subject||"rus";
   try{ startSubject=localStorage.getItem(SUBJECT_KEY)||startSubject; }catch(e){}
   if(!SUBJECTS[startSubject]) startSubject="rus";
-  if(!authStage) authStage=EXAM_FAMILY[state.exam]||"ege";
+  if(!authStage){
+    try{ authStage=localStorage.getItem(STAGE_KEY); }catch{}
+    if(!["oge","ege"].includes(authStage)) authStage=EXAM_FAMILY[state.exam]||"ege";
+  }
 
   const steps=[
     ["Создайте класс","Добавьте в него учеников по кодам"],
-    ["Вносите баллы за пробник","Вручную за минуту или сразу файлом из таблицы"],
+    ["Вносите баллы за пробник","Вручную или из шаблона Excel"],
     ["Смотрите зоны роста","Приложение покажет, какие задания проседают у каждого ученика и у класса, и что повторить"]
   ];
 
@@ -3802,7 +3825,7 @@ function renderAuth(){
           </div>
 
           <button id="auth-submit" class="w-full min-h-[48px] px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition disabled:opacity-60 ${preChecked?"":"opacity-60"}">${authMode==="signup"?"Зарегистрироваться":"Войти"}</button>
-          <p id="auth-msg" class="text-xs text-rose-600 mt-3"></p>
+          <p id="auth-msg" role="status" class="text-xs text-rose-600 mt-3"></p>
           ${authMode==="signup"?`<p class="text-[11px] text-ink-500 mt-3 leading-relaxed">Минимальная длина пароля — 8 символов. После регистрации придёт письмо со ссылкой подтверждения, без неё вход не сработает.</p>`:`<button type="button" id="auth-forgot" class="mt-3 text-xs text-ink-500 hover:text-ink-900 underline">Забыли пароль?</button>`}
           <div class="mt-5 pt-5 border-t border-gray-100 text-xs text-ink-500 leading-relaxed">
             <span class="block mb-2.5">Вопросы по доступам и тарифам:</span>
@@ -3881,6 +3904,7 @@ function renderAuth(){
       if(error){ say(authErrorRu(error.message)); return; }
       consentStore.save(email);
       if(data.session){
+        window.egeTrack?.("signup_complete");
         applyExam(SUBJECTS[startSubject].exams[authStage==="oge"?1:0]);
         msg.textContent=""; boot(); return;
       }
@@ -4024,6 +4048,43 @@ const safeName=s=>String(s).replace(/[\\/:*?"<>|]+/g,"_").replace(/\s+/g,"_");
 /* =========================================================================
    14. ЭКРАН: УЧЕНИКИ
    ========================================================================= */
+// Подсказки не меняют данные. Все действия доступны и после пропуска.
+let hintsOff=false;
+try{ hintsOff=sessionStorage.getItem("ege.skipHints")==="1"; }catch{}
+function firstHint(step,text){
+  if(hintsOff||state.mode!=="teacher"||state.allStudents.some(st=>st.rawExams?.length)) return "";
+  return `<div data-first-hint class="flex flex-wrap items-center justify-between gap-x-3 bg-brand-50 rounded-2xl px-4 py-2 mb-4 text-left text-sm text-ink-900">
+    <span class="flex-1 min-w-[160px]"><b>Шаг ${step} из 4.</b> ${text}</span>
+    <button type="button" data-skip-hints class="min-h-[44px] text-xs font-semibold underline underline-offset-2">Пропустить подсказки</button>
+  </div>`;
+}
+document.addEventListener("click",e=>{
+  if(!e.target.closest("[data-skip-hints]")) return;
+  hintsOff=true;
+  try{ sessionStorage.setItem("ege.skipHints","1"); }catch{}
+  const host=e.target.closest("section");
+  document.querySelectorAll("[data-first-hint]").forEach(el=>el.remove());
+  host?.querySelector("#first-class, #empty-add, .entry-for, #entry-student")?.focus();
+});
+
+function demoLesson(){
+  if(state.mode!=="demo") return "";
+  const rows=groupReport(state.students,state.taskNumbers,"last").rows;
+  const row=rows.filter(r=>r.fails.length).sort((a,b)=>b.fails.length-a.fails.length)[0];
+  const count=row?row.possible/maxScoreFor(row.task):0;
+  const action=state.exam==="ege"&&row?.task===12
+    ?"Предложите классу объяснить, почему пишем «клеят» и «клеящий». Для проверки дайте новую пару «строят — строящий»."
+    :"Разберите один пример вместе. Затем дайте похожее задание без подсказки и сравните ответы.";
+  return `<section class="bg-white rounded-2xl shadow-soft p-5 sm:p-6 mb-5" aria-label="Разбор демо-класса">
+    <p class="text-sm text-ink-700">${!publicDemo?"Сервис недоступен. Открыт пример. ":""}Демо-класс · ${state.students.length} вымышленных учеников · Изменения не сохраняются</p>
+    ${row?`<h2 class="font-display font-bold text-xl mt-3">№ ${row.task}. ${escHtml(EGE_TOPICS[row.task]?.title||"Что повторить")}</h2>
+      <p class="mt-2 text-sm leading-relaxed max-w-3xl"><b>В последнем пробнике ${row.fails.length} из ${count} получили за это задание ноль.</b> ${action}</p>`:""}
+    <div class="flex flex-wrap gap-2 mt-4">
+      <button id="demo-evidence" data-example="${row?.task||""}" class="rounded-full min-h-[44px] px-5 bg-ink-900 text-white font-semibold text-sm">Посмотреть разбор класса</button>
+      ${publicDemo?`<a href="?signup=1" class="inline-flex items-center rounded-full min-h-[44px] px-5 bg-accent-500 text-ink-900 font-bold text-sm">Зарегистрироваться бесплатно</a>`:""}
+    </div>
+  </section>`;
+}
 function renderStudentList(){
   const canEdit=modeConfig().canEdit;
   const q=state.filter.trim().toLowerCase();
@@ -4031,33 +4092,39 @@ function renderStudentList(){
   const scope=currentClassStudents();
   const withData=scope.filter(s=>s.exams.length);
   const empty=scope.filter(s=>!s.exams.length);
+  const waiting=empty.filter(s=>s.code.toLowerCase().includes(q));
   const visible=withData.filter(s=>s.code.toLowerCase().includes(q));
   const used=state.allStudents.length, limit=state.plan.limit, atLimit=used>=limit;
-  const book=codebook.read();
+  const book=canEdit?codebook.read():{};
   const activeClass = (state.currentClass!=="all" && state.currentClass!==NO_CLASS) ? classById(state.currentClass) : null;
 
-  // Онбординг: пока нет ни одного класса, показываем только создание класса
+  // Первый класс можно создать вручную или вместе с учениками при импорте.
   if(canEdit && !hasClasses && !state.students.length){
     if(state.demoActive){ renderDemoList(); return; }
     $("#screen-list").innerHTML=`
-      <div class="max-w-xl mx-auto bg-white rounded-2xl shadow-soft p-8 text-center mt-6">
-        <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 grid place-items-center mx-auto mb-4 text-xl font-display font-extrabold">1</div>
+      <div class="max-w-xl mx-auto bg-white rounded-2xl shadow-soft p-5 sm:p-8 text-center sm:mt-6">
+        ${firstHint(1,"Класс → ученик → пробник → разбор")}
         <h1 class="font-display font-extrabold text-xl mb-2">Создайте первый класс</h1>
-        <p class="text-sm text-ink-500 leading-relaxed mb-6">
-          Работа начинается с класса или группы: 11А, поток 2027, группа Пн-Ср. Внутри класса вы заводите
-          учеников по кодам вида 11А-07, а статистика считается по каждому классу отдельно.
+        <p class="text-sm text-ink-700 leading-relaxed mb-5">
+          Для школы подойдёт «11А», для индивидуальных занятий — «Моя группа». Учеников добавите по кодам, без фамилий.
+          Свободно мест на всех предметах — ${Math.max(0,limit-used)} из ${limit}.
         </p>
         <div class="flex flex-wrap justify-center gap-3">
           <button id="first-class" class="min-h-[48px] px-6 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition">Создать класс</button>
+          <button id="first-import" class="min-h-[48px] px-5 py-2.5 rounded-full bg-white border border-gray-200 text-sm font-semibold">Импорт из Excel</button>
+        </div>
+        <div class="mt-3">
           <button id="show-demo" class="min-h-[48px] px-5 py-2.5 rounded-full bg-white border border-gray-200 hover:border-brand-500 text-sm font-semibold transition">Посмотреть на примере</button>
         </div>
       </div>`;
+    $("#first-import").onclick=()=>route("screen-import");
     $("#first-class").onclick=()=>openClassEditor(null);
     $("#show-demo").onclick=()=>{ activateDemo(); renderStudentList(); };
     return;
   }
 
   $("#screen-list").innerHTML=`
+    ${demoLesson()}
     <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-5">
       <div>
         <h1 class="font-display font-extrabold text-2xl tracking-tight">${escHtml(classKeyTitle(state.currentClass))}</h1>
@@ -4077,21 +4144,21 @@ function renderStudentList(){
     </div>
 
     ${tabsMarkup(state.currentClass)}
+    ${!scope.length&&!atLimit?firstHint(2,"Добавьте ученика. Коды создаются автоматически."):empty.length?firstHint(3,"Выберите код ниже и внесите баллы по заданиям."):""}
 
-    ${(atLimit||used>=Math.ceil(limit*0.8))&&canEdit?`
+    ${canEdit&&empty.length&&!withData.length&&used>=Math.ceil(limit*0.8)?`
+      <div class="text-sm text-ink-700 mb-2">Занято мест — ${used} из ${limit}. <button id="to-pricing" class="min-h-[44px] underline font-semibold">Тарифы</button></div>
+    `:(atLimit||used>=Math.ceil(limit*0.8))&&canEdit?`
       <div class="bg-amber-50 rounded-2xl p-4 mb-6 flex flex-wrap items-center gap-3">
         <div class="flex-1 min-w-[240px] text-sm text-amber-800">
           ${atLimit
-            ? `<b>Лимит исчерпан:</b> все ${limit} ${plural(limit,"место","места","мест")} заняты. Перейдите на другой тариф.`
+            ? `<b>Занято мест — ${used} из ${limit}.</b> Можно вносить пробники и открывать отчёты. Для новых кодов нужны дополнительные места.`
             : `<b>Лимит скоро будет исчерпан:</b> свободно ${limit-used} из ${limit}. Можно заранее перейти на другой тариф.`}
         </div>
         <button id="to-pricing" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition">Тарифы</button>
       </div>`:""}
 
-    ${state.mode==="demo"?`<div class="bg-amber-50 text-amber-800 rounded-2xl p-4 text-sm mb-6">
-      ${!db?"Сервис недоступен. Открыт пример. ":""}Демокласс ${escHtml(state.classes[0].name)} · ${state.students.length} вымышленных учеников. Изменения не сохраняются.</div>`:""}
-
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${visible.length?"mb-6":""}">
       ${visible.map(st=>{
         const s=summarize(st), c=st.exams.length;
         const note=book[st.code];
@@ -4135,23 +4202,24 @@ function renderStudentList(){
         </div>`;}).join("")}
     </div>
 
-    ${empty.length?`
+    ${q&&!visible.length&&!waiting.length?`<p class="mb-4 text-sm" role="status">Такого кода нет. Проверьте запрос или выберите другой класс.</p>`:""}
+    ${waiting.length?`
     <div class="bg-white rounded-2xl shadow-soft p-5 sm:p-6 mb-4">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">
         <h2 class="font-display font-bold text-lg">Ждут первого пробника</h2>
-        <span class="text-xs text-ink-500">${empty.length} ${plural(empty.length,"код","кода","кодов")} без результатов</span>
+        <span class="text-xs text-ink-500">${waiting.length} ${plural(waiting.length,"код","кода","кодов")} без результатов</span>
       </div>
       <p class="text-xs text-ink-500 mb-4">Нажмите «Внести пробник» — форма откроется с уже выбранным учеником</p>
       <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        ${empty.map(st=>`
-          <div class="flex items-center gap-3 p-3 rounded-xl border border-dashed border-gray-200 hover:border-brand-500 transition">
+        ${waiting.map(st=>`
+          <div class="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-dashed border-gray-200 hover:border-brand-500 transition">
             <div class="min-w-0">
               <div class="font-mono font-bold text-base leading-tight bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md inline-block">${escHtml(st.code)}</div>
               <div class="text-[11px] text-ink-500 mt-0.5 truncate">${escHtml(classKeyTitle(studentClassKey(st)))}${book[st.code]?" · "+escHtml(book[st.code]):""}</div>
             </div>
             ${canEdit?`
             <div class="ml-auto flex items-center gap-1.5 shrink-0">
-              <button data-entry-for="${escAttr(st.id)}" class="entry-for px-3 py-1.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-xs font-bold transition whitespace-nowrap">Внести пробник</button>
+              <button data-entry-for="${escAttr(st.id)}" class="entry-for min-h-[44px] px-3 py-1.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-xs font-bold transition whitespace-nowrap">Внести пробник</button>
               <button data-settings="${escAttr(st.id)}" class="student-settings w-7 h-7 rounded-lg text-ink-300 hover:text-brand-600 hover:bg-brand-50 transition grid place-items-center text-sm" title="Изменить код или класс">⋯</button>
             </div>`:""}
           </div>`).join("")}
@@ -4214,6 +4282,20 @@ function renderStudentList(){
 
     <p id="list-msg" class="text-xs mt-3"></p>`;
 
+  const evidence=$("#demo-evidence");
+  if(evidence) evidence.onclick=()=>{
+    state.groupExam="last"; state.groupSort="rate";
+    route("screen-group");
+    const trigger=document.querySelector(`#screen-group tr[data-task="${evidence.dataset.example}"] button[aria-expanded]`);
+    if(trigger){
+      trigger.click();
+      trigger.focus({preventScroll:true});
+      // Дождаться применения стилей сетки и первого расчёта высоты графиков.
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(state.screen==="screen-group"&&trigger.isConnected) trigger.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+      }));
+    }
+  };
   $("#screen-list").querySelectorAll(".student-card").forEach(c=>c.onclick=()=>openStudent(c.dataset.student));
   $("#screen-list").querySelectorAll("[data-student-head]").forEach(c=>c.onclick=()=>openStudent(c.dataset.studentHead));
   $("#screen-list").querySelectorAll(".student-settings").forEach(b=>b.onclick=()=>openStudentEditor(b.dataset.settings));
@@ -4412,10 +4494,10 @@ function openClassEditor(classId){
   const modal=document.createElement("div");
   modal.className="fixed inset-0 z-[9998] bg-ink-900/40 backdrop-blur-sm flex items-center justify-center p-5";
   modal.innerHTML=`
-    <div class="bg-white rounded-2xl shadow-lift max-w-sm w-full p-6">
+    <div class="bg-white rounded-2xl shadow-lift max-w-sm w-full p-6 max-h-[85vh] overflow-y-auto">
       <h2 class="font-display font-extrabold text-xl mb-2">${cls?"Переименовать класс":"Новый класс"}</h2>
       <p class="text-sm text-ink-500 mb-4 leading-relaxed">Название видите только вы. Подойдёт 11А, группа Пн-Ср или поток 2027.</p>
-      <input id="class-name" value="${escAttr(cls?cls.name:"")}" maxlength="${CLASS_MAX}" placeholder="${EXAMS[state.exam].grade==="9 класс"?"9А":"11А"}"
+      <input id="class-name" aria-label="Название класса" value="${escAttr(cls?cls.name:"")}" maxlength="${CLASS_MAX}" placeholder="${EXAMS[state.exam].grade==="9 класс"?"9А":"11А"}"
         class="w-full px-4 py-2.5 rounded-xl bg-paper border border-gray-200 text-sm focus:border-brand-500 outline-none transition">
       <div class="text-[11px] text-ink-500 mt-1 text-right"><span id="class-count">${cls?cls.name.length:0}</span> / ${CLASS_MAX}</div>
       ${cls?`<p class="text-xs text-ink-500 mt-3">Класс относится к предмету «${escHtml(EXAMS[cls.exam].subject)}», ${escHtml(EXAMS[cls.exam].label.replace(" · литература",""))}. Сменить это нельзя, создайте отдельный класс.</p>`
@@ -4424,11 +4506,10 @@ function openClassEditor(classId){
         <button id="class-save" class="px-4 py-2 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition">${cls?"Сохранить":"Создать"}</button>
         <button id="class-close" class="ml-auto px-4 py-2 rounded-xl text-ink-500 hover:text-ink-900 text-sm font-semibold transition">Отмена</button>
       </div>
-      <p id="class-msg" class="text-xs text-rose-600 mt-3"></p>
+      <p id="class-msg" role="alert" class="text-xs text-rose-600 mt-3"></p>
     </div>`;
-  document.body.appendChild(modal);
+  showFormModal(modal,document.activeElement,"#class-name");
   const input=modal.querySelector("#class-name");
-  input.focus();
   input.addEventListener("input",()=>{
     const cnt=modal.querySelector("#class-count"); cnt.textContent=input.value.length;
     cnt.parentElement.classList.toggle("text-rose-600",input.value.length>=CLASS_MAX);
@@ -4455,6 +4536,7 @@ function openClassEditor(classId){
       await reloadData();
       modal.remove();
       renderStudentList();
+      if(!cls) window.scrollTo({top:0,behavior:"instant"});
     }catch(e){ msg.textContent=e.message; btn.textContent=cls?"Сохранить":"Создать"; btn.disabled=false; }
   };
   modal.querySelector("#class-save").onclick=save;
@@ -4560,13 +4642,11 @@ function openAddStudents(){
   const modal=document.createElement("div");
   modal.className="fixed inset-0 z-[9998] bg-ink-900/40 backdrop-blur-sm flex items-center justify-center p-5";
   modal.innerHTML=`
-    <div class="bg-white rounded-2xl shadow-lift max-w-md w-full p-6">
+    <div class="bg-white rounded-2xl shadow-lift max-w-md w-full p-5 sm:p-6 max-h-[85vh] overflow-y-auto">
       <h2 class="font-display font-extrabold text-xl mb-1">Добавить учеников</h2>
-      <p class="text-sm text-ink-500 mb-5 leading-relaxed">
-        Ученик добавляется по коду вида <span class="font-mono">11А-07</span>. Фамилию можно вписать потом в «Расшифровке кодов» внизу экрана «Ученики»: её увидите только вы.
-        Свободно ${free} ${plural(free,"место","места","мест")}. Лимит общий для всех предметов. Каждый новый код занимает одно место.
+      <p class="text-sm text-ink-700 mb-4 leading-relaxed">
+        Свободно ${free} ${plural(free,"место","места","мест")} на всех предметах. На каждый код нужно одно место. Фамилии не вводите.
       </p>
-
       <label class="block mb-4">
         <span class="text-xs uppercase tracking-wide text-ink-500">В какой класс</span>
         <select id="add-class" class="mt-1.5 w-full px-4 py-2.5 rounded-xl bg-paper border border-gray-200 text-sm focus:border-brand-500 outline-none transition">
@@ -4578,7 +4658,7 @@ function openAddStudents(){
       <div class="flex items-end gap-2 mb-2">
         <label class="flex-1 min-w-0">
           <span class="block text-xs uppercase tracking-wide text-ink-500 mb-1.5">Сколько добавить</span>
-          <input id="quick-count" type="number" min="1" max="${Math.max(1,free)}" value="${Math.min(Math.max(free,1),5)}"
+          <input id="quick-count" type="number" min="1" max="${Math.max(1,free)}" value="1"
             class="w-full px-4 py-2.5 rounded-xl bg-paper border border-gray-200 text-sm font-mono focus:border-brand-500 outline-none transition">
         </label>
         <button id="quick-add" class="px-5 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition whitespace-nowrap disabled:opacity-40" ${free<1?"disabled":""}>Добавить</button>
@@ -4619,10 +4699,17 @@ function openAddStudents(){
         </div>
       </div>
 
-      <p id="codes-msg" class="text-xs mt-4"></p>
+      <p id="codes-msg" role="alert" class="text-xs mt-4"></p>
+      <button id="codes-plans" class="hidden min-h-[44px] text-sm font-semibold underline mr-5">Выбрать тариф</button>
       <button id="codes-close" class="mt-2 text-xs text-ink-500 hover:text-ink-900 font-semibold transition">Закрыть</button>
     </div>`;
-  document.body.appendChild(modal);
+  showFormModal(modal,document.activeElement,"#quick-count");
+  modal.onkeydown=e=>{
+    if(e.key==="Enter"&&e.target.id==="quick-count") modal.querySelector("#quick-add").click();
+  };
+  const plans=modal.querySelector("#codes-plans");
+  plans.onclick=()=>{ modal.remove(); route("screen-pricing"); };
+  modal.querySelector("#quick-count").oninput=()=>{ plans.classList.add("hidden"); modal.querySelector("#codes-msg").textContent=""; };
   modal.querySelector("#codes-close").onclick=()=>modal.remove();
   modal.onclick=e=>{if(e.target===modal)modal.remove();};
 
@@ -4636,7 +4723,7 @@ function openAddStudents(){
   const buildCodesFrom=(prefix,count)=>{
     const existing=new Set(state.allStudents.map(s=>s.code.toLowerCase()));
     const out=[]; let i=1;
-    while(out.length<count && i<300){
+    while(out.length<count && i<=existing.size+count){
       const code=prefix+String(i).padStart(2,"0");
       if(!existing.has(code.toLowerCase()) && !validateCode(code)) out.push(code);
       i++;
@@ -4681,7 +4768,7 @@ function openAddStudents(){
     const codes=raw.filter(c=>!existing.has(c.toLowerCase()));
     const skipped=raw.filter(c=>existing.has(c.toLowerCase()));
     if(!codes.length){ sayErr(skipped.length?`Эти коды уже есть: ${skipped.join(", ")}`:"Новых кодов в списке нет"); return; }
-    if(codes.length>free){ sayErr(free>0?`Свободно только ${seatsText(free)}, а в списке ${codes.length}. Уберите лишние коды или смените тариф в разделе «Тарифы».`:"Свободных мест на тарифе нет. Освободите место или смените тариф в разделе «Тарифы»."); return; }
+    if(codes.length>free){ plans.classList.remove("hidden"); sayErr(free>0?`Свободно только ${seatsText(free)}, а в списке ${codes.length}. Уберите лишние коды или смените тариф в разделе «Тарифы».`:"Свободных мест на тарифе нет. Освободите место или смените тариф в разделе «Тарифы»."); return; }
 
     const prevText=btn.textContent;
     btn.disabled=true; btn.textContent="Сохраняем…";
@@ -4692,6 +4779,9 @@ function openAddStudents(){
       modal.remove();
       renderStudentList();
       window.scrollTo({top:0,behavior:"instant"});
+      if(!state.allStudents.some(s=>s.rawExams?.length)) {
+        requestAnimationFrame(()=>{ if(state.screen==="screen-list") $("#screen-list .entry-for")?.scrollIntoView({block:"center",behavior:"instant"}); });
+      }
       flashToast(`Добавлено: ${codes.length} ${plural(codes.length,"ученик","ученика","учеников")} в «${classKeyTitle(classId||NO_CLASS)}».`+
         (skipped.length?` Уже были и пропущены: ${skipped.join(", ")}.`:"")+` Дальше нажмите «Внести пробник» рядом с кодом.`);
       return;
@@ -4705,9 +4795,15 @@ function openAddStudents(){
     const raw=modal.querySelector("#quick-count").value.trim(), n=Number(raw);
     if(free<1){ sayErr("Свободных мест на тарифе нет. Освободите место или смените тариф в разделе «Тарифы»."); return; }
     if(!raw||!Number.isInteger(n)||n<1){ sayErr(`Укажите целое число от 1 до ${free}`); return; }
-    if(n>free){ sayErr(`Свободно ${seatsText(free)} — добавить ${n} не получится. Укажите не больше ${free} или смените тариф в разделе «Тарифы».`); return; }
+    if(n>free){
+      const plan=Object.values(PLANS).find(p=>p.limit>=state.allStudents.length+n);
+      plans.classList.remove("hidden");
+      sayErr(`Свободно ${seatsText(free)}. Начните с ${free===1?"одного ученика":"одного или нескольких учеников"} (до ${free}).`+
+        (plan?` Для всей группы подойдёт «${plan.name}» на ${seatsText(plan.limit)}.`:" Для всей группы нужны дополнительные места."));
+      return;
+    }
     const codes=buildCodesFrom(defaultPrefix,n);
-    if(!codes.length){ sayErr("Не получилось составить коды — нажмите «Ввести свои коды» и впишите их вручную"); return; }
+    if(codes.length!==n){ sayErr("Не получилось составить коды — нажмите «Ввести свои коды» и впишите их вручную"); return; }
     saveCodes(codes,e.currentTarget);
   };
 
@@ -4804,6 +4900,11 @@ function renderGroup(){
   if(!students.length){
     $("#screen-group").innerHTML=groupTabs+
       `<div class="bg-white rounded-2xl shadow-soft p-8 text-center text-sm text-ink-500">${state.currentClass==="all"?"Пока нет ни одного внесённого пробника.":`В классе «${escHtml(classKeyTitle(state.currentClass))}» пока нет внесённых пробников.`}</div>`;
+    if(modeConfig().canEdit){
+      const box=$("#screen-group");
+      box.insertAdjacentHTML("beforeend",`<div class="text-center mt-4"><button id="group-start" class="min-h-[44px] bg-accent-500 rounded-full px-5 text-sm font-bold">${noExamStudents.length?"Ввести пробник":"Перейти к ученикам"}</button></div>`);
+      $("#group-start").onclick=()=>route(noExamStudents.length?"screen-entry":"screen-list");
+    }
     bindGroupTabs();
     return;
   }
@@ -5250,11 +5351,15 @@ ${g.essayParts.map(part=>{
 }
 
 function showReportModal(modal,opener=document.activeElement){
+  modal.querySelector("textarea").setAttribute("aria-label","Текст отчёта");
+  showFormModal(modal,opener,"textarea");
+}
+
+function showFormModal(modal,opener,initial){
   const title=modal.querySelector("h2").textContent;
   modal.setAttribute("role","dialog");
   modal.setAttribute("aria-modal","true");
   modal.setAttribute("aria-label",title);
-  modal.querySelector("textarea").setAttribute("aria-label","Текст отчёта");
   const siblings=[...document.body.children].filter(el=>!el.inert && !["SCRIPT","STYLE"].includes(el.tagName));
   document.body.appendChild(modal);
   siblings.forEach(el=>el.inert=true);
@@ -5262,17 +5367,18 @@ function showReportModal(modal,opener=document.activeElement){
     if(modal.isConnected) return;
     observer.disconnect();
     siblings.forEach(el=>el.inert=false);
-    if(opener?.isConnected) opener.focus({preventScroll:true});
+    if(opener?.isConnected&&opener.getClientRects().length) opener.focus({preventScroll:true});
   });
   observer.observe(document.body,{childList:true});
-  modal.onkeydown=e=>{
+  modal.addEventListener("keydown",e=>{
     if(e.key!=="Tab") return;
-    const items=[...modal.querySelectorAll("textarea,button:not(:disabled)")];
+    const items=[...modal.querySelectorAll("textarea,input,select,button")].filter(el=>!el.disabled&&el.getClientRects().length);
+    if(!items.length) return;
     const index=items.indexOf(document.activeElement);
     e.preventDefault();
     items[(index+(e.shiftKey?-1:1)+items.length)%items.length].focus();
-  };
-  modal.querySelector("textarea").focus({preventScroll:true});
+  });
+  modal.querySelector(initial).focus({preventScroll:true});
 }
 
 function openGroupReport(g,examLabel,groupName){
@@ -5304,6 +5410,7 @@ function openGroupReport(g,examLabel,groupName){
       <p class="text-[11px] text-ink-500 mt-3">В файл входят оба графика, таблица по кодам, проценты по всем заданиям и критерии сочинения.</p>
     </div>`;
   showReportModal(modal,$("#group-report-btn"));
+  if(state.mode==="teacher") window.egeTrack?.("report_view");
   modal.querySelector("#gr-close").onclick=()=>modal.remove();
   modal.onclick=e=>{if(e.target===modal)modal.remove();};
   modal.querySelector("#gr-pdf").onclick=async e=>{
@@ -5340,6 +5447,7 @@ function openStudent(id){
   destroyCharts();
   state.currentStudent=student;
   renderDashboard(student,false);
+  if(state.mode==="teacher"&&student.exams.length) window.egeTrack?.("analysis_view");
   showScreen("screen-student");
   window.scrollTo({top:0,behavior:"instant"});
 }
@@ -5351,7 +5459,7 @@ function renderDashboard(student,readOnly,demo){
   const essay=essayReport(student);
   const fc=forecast(student,report);
   const canEdit=modeConfig().canEdit;
-  const note=readOnly?null:codebook.read()[student.code];
+  const note=readOnly||!canEdit?null:codebook.read()[student.code];
   const classKey=studentClassKey(student);
   const group=classKeyTitle(classKey);
 
@@ -6292,6 +6400,7 @@ function openReport(student,s,fc,weakest,essay){
       <p class="text-[11px] text-ink-500 mt-3">В скачиваемом файле есть график, таблица всех пробников, баллы за каждое задание и разбор сочинения по критериям. В отчёте указан код ученика, при отправке родителям подпишите имя вручную.</p>
     </div>`;
   showReportModal(modal,$("#report-btn"));
+  if(state.mode==="teacher"&&!state.demoActive) window.egeTrack?.("report_view");
   modal.querySelector("#close-report").onclick=()=>modal.remove();
   modal.onclick=e=>{if(e.target===modal)modal.remove();};
   modal.querySelector("#dl-pdf").onclick=async e=>{
@@ -6327,7 +6436,7 @@ function renderEntry(preselectId){
   const today=isoDate(new Date());
   const taskFields=directTasks();
   const canEdit=modeConfig().canEdit;
-  const book=codebook.read();
+  const book=canEdit?codebook.read():{};
 
   $("#screen-entry").innerHTML=`
     <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-6">
@@ -6337,6 +6446,9 @@ function renderEntry(preselectId){
       ${canEdit?`<button id="to-import" class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 hover:border-brand-500 text-sm font-semibold transition whitespace-nowrap">Импорт из таблицы</button>`:""}
     </div>
     ${canEdit?"":`<div class="bg-amber-50 text-amber-800 rounded-2xl p-4 text-sm mb-6">Сохранение доступно только после входа.</div>`}
+    ${canEdit&&!state.students.length?`<div class="bg-white p-4 rounded-2xl mb-4 text-sm">
+      Для ручного ввода нужен код ученика. Из шаблона Excel коды загрузятся вместе с баллами.
+      <button id="entry-start" class="px-4 min-h-[44px] font-bold underline">Перейти к ученикам</button></div>`:""}
     <div id="entry-draft-note"></div>
     <div class="grid gap-4 lg:grid-cols-[1fr_260px] items-start">
       <div class="bg-white rounded-2xl shadow-soft p-5 sm:p-6">
@@ -6415,7 +6527,7 @@ function renderEntry(preselectId){
         </div>
         <button id="entry-save" class="w-full px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition mb-2 disabled:opacity-40" ${canEdit?"":"disabled"}>Сохранить пробник</button>
         <button id="entry-clear" class="w-full px-4 py-2 rounded-xl text-ink-500 hover:text-ink-900 text-sm transition">Очистить форму</button>
-        <p id="entry-msg" class="text-xs text-ink-500 mt-3 leading-relaxed"></p>
+        <p id="entry-msg" role="status" class="text-xs text-ink-500 mt-3 leading-relaxed"></p>
       </div>
     </div>`;
 
@@ -6423,11 +6535,12 @@ function renderEntry(preselectId){
   const studentSel=$("#entry-student"), dateInp=$("#entry-date");
 
   const readDraft=()=>{ try{ const d=JSON.parse(localStorage.getItem(ENTRY_DRAFT_KEY)||"null"); return d&&d.exam===state.exam?d:null; }catch(e){ return null; } };
-  const clearDraft=()=>{ try{ localStorage.removeItem(ENTRY_DRAFT_KEY); }catch(e){} $("#entry-draft-note").innerHTML=""; window.onbeforeunload=null; };
+  const clearDraft=()=>{ if(!canEdit) return; try{ localStorage.removeItem(ENTRY_DRAFT_KEY); }catch(e){} $("#entry-draft-note").innerHTML=""; window.onbeforeunload=null; };
   // Вид пробника не сбрасывается после сохранения: обычно подряд вносят один и тот же набор
   let entryMode="full";
   const isDirty=()=>studentSel.value||dateInp.value!==today||inputs.some(i=>i.value!=="");
   const saveDraft=()=>{
+    if(!canEdit) return;
     if(!isDirty()){ clearDraft(); return; }
     const values={};
     inputs.forEach(i=>{ if(i.value!=="") values[i.dataset.task?"t"+i.dataset.task:"c"+i.dataset.criterion]=i.value; });
@@ -6435,7 +6548,7 @@ function renderEntry(preselectId){
     window.onbeforeunload=()=>"Пробник не сохранён — введённые баллы пропадут, если закрыть страницу.";
   };
 
-  const draft=readDraft();
+  const draft=canEdit?readDraft():null;
   if(draft){
     if(draft.mode==="set") entryMode="set";
     if(draft.studentId) studentSel.value=draft.studentId;
@@ -6559,6 +6672,7 @@ function renderEntry(preselectId){
     if(open) $("#entry-comment").focus();
   };
 
+  if($("#entry-start")) $("#entry-start").onclick=()=>route("screen-list");
   const toImport=$("#to-import");
   if(toImport) toImport.onclick=()=>route("screen-import");
 
@@ -6624,6 +6738,7 @@ function renderEntry(preselectId){
         btn.focus(); return;
       }
     }
+    const firstSave=!state.allStudents.some(s=>s.rawExams?.length);
     let written=false;
     btn.textContent="Сохраняем…"; btn.disabled=true;
     try{
@@ -6635,7 +6750,7 @@ function renderEntry(preselectId){
       const what=!ex ? "" : ex.isSet ? ` — ${escHtml(st.code)}, ${escHtml(ex.fullLabel)}, ${ex.primary} из ${ex.setMax} баллов`
         : ` — ${escHtml(st.code)}, ${escHtml(ex.fullLabel)}, ${ex.primary} ${plural(ex.primary,"первичный балл","первичных балла","первичных баллов")}, ${escHtml(SCORE_WORD)} ${escHtml(ex.scoreText)}`;
       msg.innerHTML=`<div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 leading-relaxed">
-        <b>Сохранено</b>${what}.
+        ${firstSave&&!hintsOff?"<b>Шаг 4 из 4. Откройте разбор.</b><br>":""}<b>Сохранено</b>${what}.
         ${st?`<button type="button" id="entry-open-student" class="mt-3 w-full min-h-[46px] px-4 py-2.5 rounded-full bg-ink-900 hover:bg-black text-white text-sm font-bold transition">Открыть разбор ${escHtml(st.code)} →</button>
         <span class="block text-xs text-emerald-800 mt-2">Или внесите следующий пробник — форма уже очищена.</span>`:""}
       </div>`;
@@ -7218,7 +7333,7 @@ function renderImport(){
     <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
         <h1 class="font-display font-extrabold text-2xl tracking-tight">Импорт из таблицы</h1>
-        <p class="text-sm text-ink-500 mt-1">Загрузите файл с результатами, проверьте разбор и сохраните всё сразу в облако</p>
+        <p class="text-sm text-ink-500 mt-1">Скачайте шаблон, перенесите в него коды и баллы без фамилий. Классы и коды из файла создадутся при сохранении.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">${["ege","oge"].map(f=>`<button data-dl-tpl="${f}" class="px-4 py-2.5 rounded-full ${EXAM_FAMILY[state.exam]===f?"bg-accent-500 hover:bg-accent-600":"bg-white border border-gray-200 hover:border-ink-900"} text-ink-900 text-sm font-bold transition whitespace-nowrap">Шаблон ${EXAM_FAMILY_LABEL[f]} (Excel)</button>`).join("")}<button id="dl-template-csv" class="px-3 py-2 text-xs font-semibold text-ink-900 underline underline-offset-2 transition">или CSV</button></div>
     </div>
@@ -7226,8 +7341,8 @@ function renderImport(){
     ${canEdit?"":`<div class="bg-amber-50 text-amber-800 rounded-2xl p-4 text-sm mb-6">Импорт доступен только после входа.</div>`}
 
     <div class="grid gap-4 lg:grid-cols-[1fr_300px] items-start">
-      <div>
-        <div id="drop-zone" class="bg-white rounded-2xl shadow-soft border-2 border-dashed border-gray-200 hover:border-brand-500 transition p-8 text-center cursor-pointer mb-4">
+      <div class="min-w-0 break-words">
+        <div id="drop-zone" ${canEdit?'role="button" tabindex="0" aria-label="Выбрать файл для импорта"':""} class="bg-white rounded-2xl shadow-soft border-2 border-dashed border-gray-200 hover:border-brand-500 transition p-8 text-center cursor-pointer mb-4">
           <div class="text-3xl text-ink-300 mb-2 leading-none">+</div>
           <div class="font-display font-bold text-[15px] mb-1">Перетащите файл сюда или нажмите</div>
           <div class="text-xs text-ink-500">Excel (.xlsx), CSV или TSV — формат, кодировка и разделитель определяются автоматически</div>
@@ -7260,7 +7375,10 @@ function renderImport(){
   if(!canEdit) return;
 
   const zone=$("#drop-zone"), input=$("#file-input");
-  zone.onclick=()=>input.click();
+  zone.onclick=e=>{ if(e.target!==input) input.click(); };
+  zone.onkeydown=e=>{
+    if(e.key==="Enter"||e.key===" "){ e.preventDefault(); input.click(); }
+  };
   zone.ondragover=e=>{e.preventDefault();zone.classList.add("border-brand-500","bg-brand-50/40");};
   zone.ondragleave=()=>zone.classList.remove("border-brand-500","bg-brand-50/40");
   zone.ondrop=e=>{
@@ -7366,7 +7484,7 @@ function renderImportPreview(parsed,fileName){
   });
   const newCodes=newEntries.map(e=>e.code);
   const overwrites=good.filter(r=>r.overwrite).length;
-  const free=state.plan.limit-state.students.length;
+  const free=Math.max(0,state.plan.limit-state.allStudents.length);
   const overLimit=newCodes.length>0&&newCodes.length>Math.max(0,free);
 
   $("#import-result").innerHTML=`
@@ -7430,7 +7548,7 @@ function renderImportPreview(parsed,fileName){
         <div class="flex flex-wrap items-center gap-3">
           <button id="do-import" class="px-5 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition disabled:opacity-40" ${(!good.length||overLimit)?"disabled":""}>Импортировать ${good.length} ${plural(good.length,"строку","строки","строк")}</button>
           <button id="cancel-import" class="px-4 py-2.5 rounded-xl text-ink-500 hover:text-ink-900 text-sm font-semibold transition">Отменить</button>
-          <span id="import-msg" class="text-xs"></span>
+          <span id="import-msg" role="status" class="text-xs"></span>
         </div>
       </div>
     </div>`;
@@ -7445,7 +7563,8 @@ function renderImportPreview(parsed,fileName){
     const btn=e.currentTarget, msg=$("#import-msg");
     btn.disabled=true;
     msg.className="text-xs text-ink-500";
-    let saved=0, failed=0;
+    let saved=0, failed=0, firstSaved=null;
+    const failedLines=[];
 
     try{
       if(newEntries.length){
@@ -7454,7 +7573,7 @@ function renderImportPreview(parsed,fileName){
         const missing=wanted.filter(name=>!state.classes.some(c=>c.name.toLowerCase()===name.toLowerCase()));
         if(missing.length){
           msg.textContent="Создаём классы…";
-          for(const name of missing) await api.createClass(name);
+          for(const name of missing) await api.createClass(name,state.exam);
           await reloadData();
         }
         const idByName=new Map(state.classes.map(c=>[c.name.toLowerCase(),c.id]));
@@ -7468,18 +7587,30 @@ function renderImportPreview(parsed,fileName){
         const r=good[i];
         const id=byCode.get(r.code.toLowerCase());
         msg.textContent=`Сохраняем ${i+1} из ${good.length}…`;
-        if(!id){ failed++; continue; }
-        try{ await api.saveExam(id,r.date,r.results,r.essay); saved++; }
-        catch(err){ failed++; }
+        if(!id){ failed++; failedLines.push(r.line); continue; }
+        try{ await api.saveExam(id,r.date,r.results,r.essay); saved++; if(!firstSaved) firstSaved=id; }
+        catch(err){ failed++; failedLines.push(r.line); }
       }
 
       await reloadData();
       msg.className="text-xs "+(failed?"text-amber-600":"text-emerald-600");
       msg.textContent=failed
-        ? `Импортировано ${saved}, не сохранилось ${failed}.`
+        ? `Сохранено работ — ${saved}. Не сохранились строки ${failedLines.join(", ")}. Проверьте соединение и загрузите повторно только эти строки.`
         : `Импортировано ${saved} ${plural(saved,"пробник","пробника","пробников")}.`;
-      btn.textContent="Готово";
-      setTimeout(()=>route("screen-list"),1600);
+      btn.textContent=failed?"Импорт не завершён":"Готово";
+      if(firstSaved){
+        const student=state.students.find(s=>s.id===firstSaved);
+        if(student){
+          const open=document.createElement("button");
+          open.className="px-5 min-h-[44px] bg-ink-900 text-white rounded-full text-sm font-bold";
+          open.id="import-analysis";
+          open.textContent="Открыть разбор · "+student.code;
+          open.onclick=()=>openStudent(firstSaved);
+          msg.after(open);
+        }
+      }
+      $("#cancel-import").textContent="К списку учеников";
+      $("#cancel-import").onclick=()=>{ state.currentClass="all"; route("screen-list"); };
     }catch(err){
       msg.className="text-xs text-rose-600";
       msg.textContent=/limit|лимит/i.test(err.message)?"Достигнут лимит тарифа":err.message;
@@ -7568,7 +7699,7 @@ function installBackNavigation(){
   const toSite=()=>state.mode==="demo"&&state.screen==="screen-list"&&!openModals().length;
   btn.onclick=()=>{
     if(openModals().length) return closeAll();
-    if(toSite()){ location.href=document.referrer||SITE_URL; return; }
+    if(toSite()){ location.assign("./"); return; }
     history.back();
   };
   const syncBtn=()=>{

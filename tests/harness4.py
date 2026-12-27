@@ -70,7 +70,7 @@ CHART_STUB = "window.Chart=function(ctx,cfg){this.cfg=cfg;window.__charts=(windo
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/opt/pw-browsers/chromium_headless_shell-1194/chrome-linux/headless_shell') if False else await p.chromium.launch()
+        b = await p.chromium.launch(channel=os.getenv("EGE_CHANNEL") or None)
         ctx = await b.new_context(viewport={'width':1280,'height':900})
         page = await ctx.new_page()
         errors = []
@@ -79,6 +79,8 @@ async def main():
 
         async def route(r):
             u = r.request.url
+            if u.endswith('/funnel.js'):
+                return await r.fulfill(path=os.path.join(os.path.dirname(__file__), '..', 'funnel.js'))
             if u.startswith('file://') or (u.startswith('http://app.test/') and '/vendor/' not in u and '/fonts/' not in u):
                 return await r.fulfill(body=HTML, content_type='text/html')
             if 'tailwindcss' in u or u.endswith('/vendor/tailwind.js'): return await r.fulfill(body='window.tailwind={};', content_type='application/javascript')

@@ -2,3 +2,6 @@ User-agent: *
 Allow: /
 
 Sitemap: https://ege-map.ru/sitemap.xml
+
+# Одно содержание для всех рекламных меток (Яндекс).
+Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term

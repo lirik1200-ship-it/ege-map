@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ЕГЭ_Map — аналитика пробников ЕГЭ и ОГЭ для учителей</title>
-<meta name="description" content="Аналитика пробников ЕГЭ и ОГЭ для учителей и репетиторов: ввод баллов за 2 минуты, перевод по официальной шкале, пробелы каждого ученика и отчёты родителям. 3 ученика бесплатно.">
+<meta name="description" content="Аналитика пробников ЕГЭ и ОГЭ для учителей и репетиторов: ввод баллов по заданиям, импорт из шаблона Excel, пробелы каждого ученика и отчёты родителям. 3 ученика бесплатно.">
 <link rel="canonical" href="https://ege-map.ru/">
 <meta name="theme-color" content="#00FDFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C1212" media="(prefers-color-scheme: dark)">
@@ -19,13 +19,13 @@
 <meta property="og:locale" content="ru_RU">
 <meta property="og:url" content="https://ege-map.ru/">
 <meta property="og:title" content="ЕГЭ_Map — результаты пробных ЕГЭ и ОГЭ под полным контролем">
-<meta property="og:description" content="Аналитика пробников ЕГЭ и ОГЭ для учителей и репетиторов: ввод баллов за 2 минуты, перевод по официальной шкале, пробелы каждого ученика и отчёты родителям. 3 ученика бесплатно.">
+<meta property="og:description" content="Аналитика пробников ЕГЭ и ОГЭ для учителей и репетиторов: ввод баллов по заданиям, импорт из шаблона Excel, пробелы каждого ученика и отчёты родителям. 3 ученика бесплатно.">
 <meta property="og:image" content="https://ege-map.ru/og-image.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://ege-map.ru/og-image.png?v=2">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Это бесплатно?","acceptedAnswer":{"@type":"Answer","text":"Бесплатный кабинет — до 3 учеников, далее — платные тарифы."}},{"@type":"Question","name":"Нужна ли регистрация?","acceptedAnswer":{"@type":"Answer","text":"Учителю — да, но для этого вам понадобится только электронная почта. Ученикам регистрация не нужна: приложение открывается для них по ссылке, которую присылает учитель, и работает сразу в браузере."}},{"@type":"Question","name":"Какие экзамены поддерживаются?","acceptedAnswer":{"@type":"Answer","text":"Сейчас в формате ЕГЭ и ОГЭ поддерживаются: Русский язык, Математика: ОГЭ и базовая ЕГЭ, Литература, География, Биология, Химия, Физика, Информатика. Это все предметы, у которых в 2027 году не изменилось количество баллов. Официальной шкалы перевода тестовых баллов для профильной математики и истории пока нет, поэтому мы не включили их, чтобы исключить неточность перевода."}},{"@type":"Question","name":"Откуда берутся таблицы перевода баллов?","acceptedAnswer":{"@type":"Answer","text":"ЕГЭ считается по шкале 2026 года, ОГЭ — по рекомендациям Рособрнадзора 2026 года; в регионах границы могут отличаться, и приложение об этом предупреждает."}},{"@type":"Question","name":"Можно ли работать с несколькими классами?","acceptedAnswer":{"@type":"Answer","text":"Да: ученики делятся на классы с отдельной статистикой, а форматы можно смешивать — 11А на ЕГЭ по русскому, 11Б на литературе, 9В на ОГЭ. Стоит понимать, покупая тариф 30 учеников, вы можете распределить их по разным классам, например, 5 на ЕГЭ по русскому языку и 25 на ЕГЭ по литературе"}},{"@type":"Question","name":"Подойдёт ли репетитору / родителю?","acceptedAnswer":{"@type":"Answer","text":"Да. Репетитору удобны карточка ученика, зоны развития и прогноз с диапазоном, родителю — отчёт по блокам заданий вместо общих слов о результате."}},{"@type":"Question","name":"Работает ли на телефоне?","acceptedAnswer":{"@type":"Answer","text":"Да, приложение открывается в браузере телефона и планшета — баллы можно вносить прямо на уроке, сразу после проверки работы."}},{"@type":"Question","name":"Что делать, если критерии ФИПИ изменились?","acceptedAnswer":{"@type":"Answer","text":"Критерии и шкалы заданы конфигурацией, поэтому новая версия появляется без переустановки, а прежние пробники пересчитываются по новым правилам."}},{"@type":"Question","name":"Можно ли выгрузить данные?","acceptedAnswer":{"@type":"Answer","text":"Да: отчёт по ученику — страница HTML или текст, аналогично и по классу — статистика с баллами по каждому заданию. В файлах только коды, без фамилий."}},{"@type":"Question","name":"Как оплатить?","acceptedAnswer":{"@type":"Answer","text":"Выберите пакет в разделе «Тарифы» и нажмите «Оплатить» — откроется защищённая форма ЮMoney, оплата банковской картой. Тариф включается автоматически сразу после оплаты, обычно в течение минуты."}},{"@type":"Question","name":"Не хватило пары мест?","acceptedAnswer":{"@type":"Answer","text":"Докупите от 1 до 5 мест к текущему пакету прямо в кабинете — 149 ₽ за место. Они действуют до 30 июня, как и пакет."}},{"@type":"Question","name":"Что будет после 30 июня?","acceptedAnswer":{"@type":"Answer","text":"Пакет действует до 30 июня текущего учебного года, независимо от даты покупки. Купленное с 1 июня действует до конца следующего учебного года. После этой даты доступ вернётся к бесплатному тарифу, все внесённые данные сохранятся."}},{"@type":"Question","name":"Как подключить уведомления во ВКонтакте или Telegram?","acceptedAnswer":{"@type":"Answer","text":"На странице ученика выберите канал. Во ВКонтакте подтвердите подписку в диалоге с сообществом. В Telegram запустите бота по ссылке из кабинета. Для отписки напишите «Стоп» во ВКонтакте или отправьте /stop в Telegram."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Это бесплатно?","acceptedAnswer":{"@type":"Answer","text":"Бесплатный кабинет — до 3 учеников, далее — платные тарифы."}},{"@type":"Question","name":"Нужна ли регистрация?","acceptedAnswer":{"@type":"Answer","text":"Демо-класс открыт без регистрации. Для своего класса укажите почту, придумайте пароль и подтвердите почту по ссылке из письма. Ученику достаточно личной ссылки от учителя."}},{"@type":"Question","name":"Какие экзамены поддерживаются?","acceptedAnswer":{"@type":"Answer","text":"Сейчас в формате ЕГЭ и ОГЭ поддерживаются: Русский язык, Математика: ОГЭ и базовая ЕГЭ, Литература, География, Биология, Химия, Физика, Информатика. Это все предметы, у которых в 2027 году не изменилось количество баллов. Официальной шкалы перевода тестовых баллов для профильной математики и истории пока нет, поэтому мы не включили их, чтобы исключить неточность перевода."}},{"@type":"Question","name":"Откуда берутся таблицы перевода баллов?","acceptedAnswer":{"@type":"Answer","text":"ЕГЭ считается по шкале 2026 года, ОГЭ — по рекомендациям Рособрнадзора 2026 года; в регионах границы могут отличаться, и приложение об этом предупреждает."}},{"@type":"Question","name":"Можно ли работать с несколькими классами?","acceptedAnswer":{"@type":"Answer","text":"Да: ученики делятся на классы с отдельной статистикой, а форматы можно смешивать — 11А на ЕГЭ по русскому, 11Б на литературе, 9В на ОГЭ. Стоит понимать, покупая тариф 30 учеников, вы можете распределить их по разным классам, например, 5 на ЕГЭ по русскому языку и 25 на ЕГЭ по литературе"}},{"@type":"Question","name":"Подойдёт ли репетитору / родителю?","acceptedAnswer":{"@type":"Answer","text":"Да. Репетитору удобны карточка ученика, зоны развития и прогноз с диапазоном, родителю — отчёт по блокам заданий вместо общих слов о результате."}},{"@type":"Question","name":"Работает ли на телефоне?","acceptedAnswer":{"@type":"Answer","text":"Да, приложение открывается в браузере телефона и планшета — баллы можно вносить прямо на уроке, сразу после проверки работы."}},{"@type":"Question","name":"Что делать, если критерии ФИПИ изменились?","acceptedAnswer":{"@type":"Answer","text":"Критерии и шкалы заданы конфигурацией, поэтому новая версия появляется без переустановки, а прежние пробники пересчитываются по новым правилам."}},{"@type":"Question","name":"Можно ли выгрузить данные?","acceptedAnswer":{"@type":"Answer","text":"Отчёты по ученику и классу можно скачать в PDF или HTML. В Excel доступны результаты за одну дату или за все пробники. По умолчанию в таблице коды. Имена из локальной расшифровки можно добавить при выгрузке."}},{"@type":"Question","name":"Как оплатить?","acceptedAnswer":{"@type":"Answer","text":"Выберите пакет в разделе «Тарифы» и нажмите «Оплатить» — откроется защищённая форма ЮMoney, оплата банковской картой. Тариф включается автоматически сразу после оплаты, обычно в течение минуты."}},{"@type":"Question","name":"Не хватило пары мест?","acceptedAnswer":{"@type":"Answer","text":"Докупите от 1 до 5 мест к текущему пакету прямо в кабинете — 149 ₽ за место. Они действуют до 30 июня, как и пакет."}},{"@type":"Question","name":"Что будет после 30 июня?","acceptedAnswer":{"@type":"Answer","text":"Пакет действует до 30 июня текущего учебного года, независимо от даты покупки. Купленное с 1 июня действует до конца следующего учебного года. После этой даты доступ вернётся к бесплатному тарифу, все внесённые данные сохранятся."}},{"@type":"Question","name":"Как подключить уведомления во ВКонтакте или Telegram?","acceptedAnswer":{"@type":"Answer","text":"На странице ученика выберите канал. Во ВКонтакте подтвердите подписку в диалоге с сообществом. В Telegram запустите бота по ссылке из кабинета. Для отписки напишите «Стоп» во ВКонтакте или отправьте /stop в Telegram."}}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ЕГЭ_Map","applicationCategory":"EducationalApplication","operatingSystem":"Web","url":"https://ege-map.ru/","offers":{"@type":"Offer","price":"0","priceCurrency":"RUB","description":"3 ученика бесплатно"},"author":{"@type":"Person","name":"Кирилл Минкин"}}</script>
 <script>
 /* Яндекс.Метрика: впишите номер счётчика. Цели (JS-события): demo, pay, support */
@@ -44,6 +44,7 @@ window.YM_ID = 0;
   }, true);
 })();
 </script>
+<script defer src="./funnel.js"></script>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -263,14 +264,14 @@ window.YM_ID = 0;
             Для учителей и репетиторов
           </div>
           <h1 style="margin: 0; font-size: 62px; line-height: .95; font-weight: 800; letter-spacing: -.04em; text-wrap: balance">Результаты пробных ЕГЭ и ОГЭ под полным контролем</h1>
-          <p style="margin: 26px 0 0; font-size: 17.5px; line-height: 1.5; font-weight: 500; color: rgba(12,12,10,.72); max-width: 470px; text-wrap: pretty">Приложение для учителей и репетиторов, учеников и их родителей, которое помогает увидеть, как добиться лучшего результата на экзамене!&nbsp;</p>
+          <p style="margin: 26px 0 0; font-size: 17.5px; line-height: 1.5; font-weight: 500; color: rgba(12,12,10,.72); max-width: 470px; text-wrap: pretty">Посмотрите, какие задания стоит разобрать с классом. Внесите баллы вручную или через шаблон Excel. До трёх учеников бесплатно.</p>
 
           <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px">
             <a href="{{ signupUrl }}" style="display: inline-flex; align-items: center; gap: 14px; height: 56px; padding: 0 24px 0 28px; border-radius: 999px; color: #FFFFFF; font-size: 16px; font-weight: 600; background-color: #0C0C0A" style-hover="background: #2C2C24; color: #FFFFFF">
               Начать бесплатно
               <span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #D7F205; color: #0C0C0A; font-size: 14px">→</span>
             </a>
-            <a href="#zayavka" style="display: inline-flex; align-items: center; height: 56px; padding: 0 28px; border-radius: 999px; background: #FFFFFF; color: #0C0C0A; font-size: 16px; font-weight: 600; border: 1.5px solid rgba(12,12,10,.14)" style-hover="border-color: #0C0C0A; color: #0C0C0A">Связаться</a>
+            <a data-m="hero-demo" href="{{ demoUrl }}" style="display: inline-flex; align-items: center; height: 56px; padding: 0 28px; border-radius: 999px; background: #FFFFFF; color: #0C0C0A; font-size: 16px; font-weight: 600; border: 1.5px solid rgba(12,12,10,.14)" style-hover="border-color: #0C0C0A; color: #0C0C0A">Открыть демо-класс</a>
           </div>
           <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 24px">
             <span style="flex: 0 0 100%; font-size: 13px; font-weight: 600; color: rgba(12,12,10,.66); margin-bottom: 2px">Предметы, поддерживаемые приложением:</span>
@@ -291,8 +292,8 @@ window.YM_ID = 0;
             </div>
             
             <div style="width: 1px; height: 42px; background: rgba(12,12,10,.18)"></div><div>
-              <div style="font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 600; letter-spacing: -.02em">2 мин</div>
-              <div style="font-size: 12px; font-weight: 500; color: rgba(12,12,10,.62); margin-top: 2px; width: 108px; height: 20px">на ввод пробника</div>
+              <div style="font-family: 'IBM Plex Mono', monospace; font-size: 26px; font-weight: 600; letter-spacing: -.02em">Excel</div>
+              <div style="font-size: 12px; font-weight: 500; color: rgba(12,12,10,.62); margin-top: 2px; width: 108px; height: 20px">импорт и экспорт</div>
             </div>
           </div>
         </div>
@@ -460,8 +461,8 @@ window.YM_ID = 0;
         <div style="display: grid; grid-template-columns: 26px 1fr; gap: 14px; padding-bottom: 4px">
           <div style="display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #00FDFF; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600">01</div>
           <div>
-            <div style="font-size: 16.5px; font-weight: 700; letter-spacing: -.01em">Проверка вместо Excel-таблиц</div>
-            <p style="margin: 8px 0 12px; font-size: 14px; line-height: 1.5; color: #4F5A59; width: 281px; height: 190px; text-align: left">Заполняете до сих пор Excel? Сбиваетесь при вводе? Считаете вручную или по формуле баллы? Наше приложение автоматически переводит курсор на следующее поле, не позволяет выставить больше или меньше, чем возможно за задание, а итоговый балл считается и переводится во вторичный по официальной шкале сам.</p>
+            <div style="font-size: 16.5px; font-weight: 700; letter-spacing: -.01em">Баллы по заданиям</div>
+            <p style="margin: 8px 0 12px; font-size: 14px; line-height: 1.5; color: #4F5A59; width: 281px; height: 190px; text-align: left">Введите баллы за проверенную работу. Курсор перейдёт в следующее поле, а приложение подсчитает итог по шкале 2026 года. Уже ведёте таблицу? Перенесите баллы и коды в шаблон Excel.</p>
             <a href="#probnik" style="display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; background: #E4FDFE; font-size: 12.5px; font-weight: 600" style-hover="background: #CFFBFC">Попробовать ввод</a>
           </div>
         </div>
@@ -476,8 +477,8 @@ window.YM_ID = 0;
         <div style="display: grid; grid-template-columns: 26px 1fr; gap: 14px">
           <div style="display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #00FDFF; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600">03</div>
           <div>
-            <div style="font-size: 16.5px; font-weight: 700; letter-spacing: -.01em">Отчёт родителям в один клик</div>
-            <p style="margin: 8px 0 12px; font-size: 14px; line-height: 1.5; color: #4F5A59">Надоело готовить отчет для родителей вручную? Забудьте: все результаты пробников по каждому ученику за один клик: внутри баллы по всем заданиям с пояснениями, сравнение с классом и список тем для повторения.</p>
+            <div style="font-size: 16.5px; font-weight: 700; letter-spacing: -.01em">Отчёт для родителей</div>
+            <p style="margin: 8px 0 12px; font-size: 14px; line-height: 1.5; color: #4F5A59">Откройте карточку ученика, проверьте отчёт и отправьте родителям PDF. Внутри — результаты по заданиям, сравнение с классом и темы для повторения.</p>
             <a href="#otchet" style="display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; background: #E4FDFE; font-size: 12.5px; font-weight: 600" style-hover="background: #CFFBFC">Посмотреть отчёт</a>
           </div>
         </div>
@@ -1444,16 +1445,16 @@ window.YM_ID = 0;
             <line x1="30" x2="610" y1="75" y2="75" stroke="#EEF1F2" stroke-width="1"></line>
             <line x1="30" x2="610" y1="20" y2="20" stroke="#EEF1F2" stroke-width="1"></line>
             <line x1="30" x2="610" y1="130" y2="130" stroke="#E4E9EA" stroke-width="1.5"></line>
-            <line x1="400" y1="{{ c3y }}" x2="580" y2="{{ fcMid }}" stroke="#00B8BA" stroke-width="2.5" stroke-dasharray="6 7" stroke-linecap="round" style="animation: fadeIn .7s ease 1.35s both"></line>
-            <rect x="571" y="{{ fcY }}" width="18" height="{{ fcH }}" rx="9" fill="#00FDFF" style="animation: fadeIn .7s ease 1.5s both"></rect>
-            <polyline points="{{ chPts }}" fill="none" stroke="#0C0C0A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="640" style="animation: drawLine 1.1s cubic-bezier(.45,.05,.25,1) .3s both"></polyline>
-            <circle cx="60" cy="{{ c1y }}" r="6" fill="#FFFFFF" stroke="#0C0C0A" stroke-width="3" style="animation: fadeIn .3s ease .35s both"></circle>
-            <circle cx="230" cy="{{ c2y }}" r="6" fill="#FFFFFF" stroke="#0C0C0A" stroke-width="3" style="animation: fadeIn .3s ease .75s both"></circle>
-            <circle cx="400" cy="{{ c3y }}" r="7" fill="#D7F205" stroke="#0C0C0A" stroke-width="3" style="animation: fadeIn .3s ease 1.15s both"></circle>
-            <text ref="{{ t1R }}" x="60" y="{{ t1y }}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#0C0C0A" style="animation: fadeIn .3s ease .4s both"></text>
-            <text ref="{{ t2R }}" x="230" y="{{ t2y }}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#0C0C0A" style="animation: fadeIn .3s ease .8s both"></text>
-            <text ref="{{ t3R }}" x="400" y="{{ t3y }}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#0C0C0A" style="animation: fadeIn .3s ease 1.2s both"></text>
-            <text ref="{{ fcLabelR }}" x="580" y="{{ fcTy }}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14" font-weight="700" fill="#007C7E" style="animation: fadeIn .5s ease 1.6s both"></text>
+            <line ref="{{ forecastLine }}" x1="400" x2="580" stroke="#00B8BA" stroke-width="2.5" stroke-dasharray="6 7" stroke-linecap="round" style="animation: fadeIn .7s ease 1.35s both"></line>
+            <rect ref="{{ forecastBar }}" x="571" width="18" rx="9" fill="#00FDFF" style="animation: fadeIn .7s ease 1.5s both"></rect>
+            <polyline ref="{{ chartLine }}" fill="none" stroke="#0C0C0A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="640" style="animation: drawLine 1.1s cubic-bezier(.45,.05,.25,1) .3s both"></polyline>
+            <circle cx="60" ref="{{ dot1 }}" r="6" fill="#FFFFFF" stroke="#0C0C0A" stroke-width="3" style="animation: fadeIn .3s ease .35s both"></circle>
+            <circle cx="230" ref="{{ dot2 }}" r="6" fill="#FFFFFF" stroke="#0C0C0A" stroke-width="3" style="animation: fadeIn .3s ease .75s both"></circle>
+            <circle cx="400" ref="{{ dot3 }}" r="7" fill="#D7F205" stroke="#0C0C0A" stroke-width="3" style="animation: fadeIn .3s ease 1.15s both"></circle>
+            <text ref="{{ t1R }}" x="60" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#0C0C0A" style="animation: fadeIn .3s ease .4s both"></text>
+            <text ref="{{ t2R }}" x="230" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#0C0C0A" style="animation: fadeIn .3s ease .8s both"></text>
+            <text ref="{{ t3R }}" x="400" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#0C0C0A" style="animation: fadeIn .3s ease 1.2s both"></text>
+            <text ref="{{ fcLabelR }}" x="580" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14" font-weight="700" fill="#007C7E" style="animation: fadeIn .5s ease 1.6s both"></text>
             <text x="60" y="152" text-anchor="middle" font-family="Onest, sans-serif" font-size="12.5" fill="#7B8A8F">сентябрь</text>
             <text x="230" y="152" text-anchor="middle" font-family="Onest, sans-serif" font-size="12.5" fill="#7B8A8F">ноябрь</text>
             <text x="400" y="152" text-anchor="middle" font-family="Onest, sans-serif" font-size="12.5" fill="#7B8A8F">январь</text>
@@ -1617,22 +1618,22 @@ const HERO_PLAN = [["№ 2 · Лексический анализ",18],["№ 24 
 const HERO_CELLS = [1,1,0,1,1,0,1,2,1,1,0,1,1,1,0,1,1,1];
 
 const STEPS = [
-  ["01","Создайте класс","30 секунд","Выберите ОГЭ или ЕГЭ и свой предмет. Создайте свой класс",["формат задаёт задания и шкалу","классы живут в одном кабинете","переименовать можно в любой момент"],"#0C0C0A","#FFFFFF","#00FDFF"],
-  ["02","Добавьте коды","1 минута","Сгенерируйте коды в приложении для учеников автоматически или вручную. Фамилии и имена не нужны, так вы не храните персональные данные учеников. ",["генератор по префиксу","подпись для себя — видна только вам","до 60 мест на тарифе «Класс+»"],"#E4FDFE","#0C0C0A","#0C0C0A"],
-  ["03","Внесите пробник","2 минуты на класс","Баллы за задания  вносятся легко с клавиатуры или телефона. Цифра сама перемещает курсор дальше, а балл считается и переводится в тестовый автоматически по шкале Рособрнадзора. ",["автопереход между полями","итог и тестовый балл на лету","официальная шкала перевода внутри"],"#00FDFF","#0C0C0A","#0C0C0A"],
-  ["04","Разберите и отправьте","одно нажатие","Приложение находит зоны развития класса и каждого ученика по слабым заданиям и готовит отчёт для родителей — одной страницей в HTML или PDF.",["пять слабейших заданий класса","карточка ученика с зонами развития","PDF без фамилий"],"#D7F205","#0C0C0A","#0C0C0A"]
+  ["01","Создайте класс","Выбор предмета","Выберите ОГЭ или ЕГЭ и свой предмет. Создайте свой класс",["формат задаёт задания и шкалу","классы живут в одном кабинете","переименовать можно в любой момент"],"#0C0C0A","#FFFFFF","#00FDFF"],
+  ["02","Добавьте коды","Без фамилий","Укажите число учеников, и сервис создаст коды. Можно ввести свои коды. Расшифровка хранится в вашем браузере. ",["генератор по префиксу","подпись для себя — видна только вам","до 60 мест на тарифе «Класс+»"],"#E4FDFE","#0C0C0A","#0C0C0A"],
+  ["03","Внесите пробник","Вручную или из Excel","Внесите баллы по заданиям или перенесите их в шаблон Excel. Для ЕГЭ используем шкалы 2026 года, для ОГЭ — рекомендации 2026 года. Границы отметок в регионе могут отличаться. ",["автопереход между полями","итог и тестовый балл на лету","шкалы 2026 года внутри"],"#00FDFF","#0C0C0A","#0C0C0A"],
+  ["04","Разберите и отправьте","PDF или HTML","Выберите задание для разбора с классом. Для родителей скачайте отчёт из карточки ученика и отправьте его сами.",["пять слабейших заданий класса","карточка ученика с зонами развития","PDF без фамилий"],"#D7F205","#0C0C0A","#0C0C0A"]
 ];
 
 const FAQ = [
   ["Это бесплатно?","Бесплатный кабинет — до 3 учеников, далее — платные тарифы.  "],
-  ["Нужна ли регистрация?","Учителю — да, но для этого вам понадобится только электронная почта. Ученикам регистрация не нужна: приложение открывается для них по ссылке, которую присылает учитель, и работает сразу в браузере."],
+  ["Нужна ли регистрация?","Демо-класс открыт без регистрации. Для своего класса укажите почту, придумайте пароль и подтвердите почту по ссылке из письма. Ученику достаточно личной ссылки от учителя."],
   ["Какие экзамены поддерживаются?","Сейчас в формате ЕГЭ и ОГЭ поддерживаются:",["Русский язык","Математика: ОГЭ и базовая ЕГЭ","Литература","География","Биология","Химия","Физика","Информатика"],"Это все предметы, у которых в 2027 году не изменилось количество баллов. Официальной шкалы перевода тестовых баллов для профильной математики и истории пока нет, поэтому мы не включили их, чтобы исключить неточность перевода."],
   ["Откуда берутся таблицы перевода баллов?","ЕГЭ считается по шкале 2026 года, ОГЭ — по рекомендациям Рособрнадзора 2026 года; в регионах границы могут отличаться, и приложение об этом предупреждает."],
   ["Можно ли работать с несколькими классами?","Да: ученики делятся на классы с отдельной статистикой, а форматы можно смешивать — 11А на ЕГЭ по русскому, 11Б на литературе, 9В на ОГЭ.\n\nСтоит понимать, покупая тариф 30 учеников, вы можете распределить их по разным классам, например, 5 на ЕГЭ по русскому языку и 25 на ЕГЭ по литературе"],
   ["Подойдёт ли репетитору / родителю?","Да. Репетитору удобны карточка ученика, зоны развития и прогноз с диапазоном, родителю — отчёт по блокам заданий вместо общих слов о результате."],
   ["Работает ли на телефоне?","Да, приложение открывается в браузере телефона и планшета — баллы можно вносить прямо на уроке, сразу после проверки работы."],
   ["Что делать, если критерии ФИПИ изменились?","Критерии и шкалы заданы конфигурацией, поэтому новая версия появляется без переустановки, а прежние пробники пересчитываются по новым правилам."],
-  ["Можно ли выгрузить данные?","Да: отчёт по ученику — страница HTML или текст, аналогично и по классу — статистика с баллами по каждому заданию. В файлах только коды, без фамилий."],
+  ["Можно ли выгрузить данные?","Отчёты по ученику и классу можно скачать в PDF или HTML. В Excel доступны результаты за одну дату или за все пробники. По умолчанию в таблице коды. Имена из локальной расшифровки можно добавить при выгрузке."],
   ["Как оплатить?","Выберите пакет в разделе «Тарифы» и нажмите «Оплатить» — откроется защищённая форма ЮMoney, оплата банковской картой. Тариф включается автоматически сразу после оплаты, обычно в течение минуты."],
   ["Не хватило пары мест?","Докупите от 1 до 5 мест к текущему пакету прямо в кабинете — 149 ₽ за место. Они действуют до 30 июня, как и пакет."],
   ["Что будет после 30 июня?","Пакет действует до 30 июня текущего учебного года, независимо от даты покупки. Купленное с 1 июня действует до конца следующего учебного года. После этой даты доступ вернётся к бесплатному тарифу, все внесённые данные сохранятся."],
@@ -1876,7 +1877,7 @@ class Component extends DCLogic {
       dFg: s[4] >= 0 ? "#D7F205" : "#FF9E8A"
     }));
     const afterWins = [
-      "перевод по официальной шкале",
+      "перевод по шкале 2026 года",
       "зоны развития по слабым заданиям",
       "PDF на каждого ученика",
       "вместо фамилий — коды"
@@ -2038,15 +2039,20 @@ class Component extends DCLogic {
       const last = openS[1], first = last - openS[4];
       const mid = Math.max(0, Math.min(100, Math.round(openS[2] * 3 - first - last)));
       const Y = v => Math.round(130 - Math.max(0, Math.min(100, v)) * 1.1);
+      // Браузер разбирает SVG раньше шаблона. Передаём координаты после создания элементов.
+      const svgRef = (attrs, text) => el => {
+        if (!el) return;
+        for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+        if (text !== undefined) el.textContent = text;
+      };
       ch = {
-        chPts: "60," + Y(first) + " 230," + Y(mid) + " 400," + Y(last),
-        c1y: Y(first), c2y: Y(mid), c3y: Y(last),
-        t1y: Y(first) - 14, t2y: Y(mid) - 14, t3y: Y(last) - 16,
-        fcY: Y(last + 7), fcH: Math.max(8, Y(last + 2) - Y(last + 7)), fcMid: Y(last + 4.5),
-        fcTy: Y(last + 7) - 10,
-        // подстановка {{ }} внутри SVG <text> не рисуется, поэтому текст ставится через ref
-        t1R: el => { if (el) el.textContent = first; }, t2R: el => { if (el) el.textContent = mid; },
-        t3R: el => { if (el) el.textContent = last; }, fcLabelR: el => { if (el) el.textContent = (last + 2) + "–" + (last + 7); }
+        chartLine: svgRef({ points: "60," + Y(first) + " 230," + Y(mid) + " 400," + Y(last) }),
+        forecastLine: svgRef({ y1: Y(last), y2: Y(last + 4.5) }),
+        forecastBar: svgRef({ y: Y(last + 7), height: Math.max(8, Y(last + 2) - Y(last + 7)) }),
+        dot1: svgRef({ cy: Y(first) }), dot2: svgRef({ cy: Y(mid) }), dot3: svgRef({ cy: Y(last) }),
+        t1R: svgRef({ y: Y(first) - 14 }, first), t2R: svgRef({ y: Y(mid) - 14 }, mid),
+        t3R: svgRef({ y: Y(last) - 16 }, last),
+        fcLabelR: svgRef({ y: Y(last + 7) - 10 }, (last + 2) + "–" + (last + 7))
       };
     }
     const artOn = st.art === null ? !!st.vis.otchet : st.art;
