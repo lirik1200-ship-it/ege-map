@@ -200,6 +200,7 @@ window.YM_ID = 0;
   }
 
   @media (max-width: 640px) {
+    [data-m="artname"] { display: none !important }
     [data-m="navdemo"] { display: none !important }
     [style*="font-size: 62px"] { font-size: 33px !important; letter-spacing: -.03em !important }
     [style*="font-size: 46px"] { font-size: 30px !important }
@@ -796,6 +797,7 @@ window.YM_ID = 0;
             </div>
           </sc-for>
         </div>
+        <div style="position: absolute; bottom: 16px; right: 24px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: #6B7877">было</div>
       </div>
 
       <!-- ПОСЛЕ: приложение -->
@@ -837,13 +839,12 @@ window.YM_ID = 0;
             </div>
           </sc-for>
         </div>
+        <div style="position: absolute; bottom: 16px; left: 24px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.6)">стало</div>
       </div>
 
       <!-- разделитель -->
       <div style="position: absolute; top: 0; bottom: 0; width: 2px; background: #00FDFF; pointer-events: none; left: {{ curX }}"></div>
       <div onPointerDown="{{ curDown }}" style="position: absolute; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; background: #00FDFF; color: #0C0C0A; font-size: 15px; font-weight: 700; cursor: ew-resize; box-shadow: 0 10px 26px -12px rgba(0,40,42,.65); left: {{ curHandleX }}">⇤⇥</div>
-      <div style="position: absolute; bottom: 16px; left: 24px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: #9AA6AA">было</div>
-      <div style="position: absolute; bottom: 16px; right: 24px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.5)">стало</div>
     </div>
   </div>
 
@@ -940,7 +941,7 @@ window.YM_ID = 0;
           </div>
         </div>
 
-        <div style="position: relative; min-height: 580px">
+        <div style="position: relative; min-height: 612px">
           <!-- закрытое состояние -->
           <div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 34px; border-radius: 26px; border: 1.5px dashed rgba(255,255,255,.22); background: rgba(255,255,255,.04); transition: opacity .45s ease; opacity: {{ artClosedO }}">
             <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.4)">отчёт · ЕГЭ_Map_11А-03.html</div>
@@ -951,8 +952,8 @@ window.YM_ID = 0;
           <!-- панель-артефакт -->
           <div style="position: absolute; inset: 0; padding: 16px; border-radius: 26px; background: rgba(255,255,255,.12); backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%); box-shadow: 0 40px 80px -40px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.18); overflow: hidden; transition: opacity .5s cubic-bezier(.2,.8,.3,1), transform .5s cubic-bezier(.2,.8,.3,1), filter .5s ease; opacity: {{ artO }}; transform: {{ artT }}; filter: {{ artBlur }}; pointer-events: {{ artPE }}">
             <div style="display: flex; align-items: center; gap: 12px; padding: 4px 6px 14px">
-              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: rgba(255,255,255,.75)">ЕГЭ_Map_11А-03.html</span>
-              <a href="./report-sample.html" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #00FDFF" style-hover="color: #6EF7F9">открыть целиком ↗</a>
+              <span data-m="artname" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: rgba(255,255,255,.75)">ЕГЭ_Map_11А-03.html</span>
+              <a href="./report-sample.html" style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; white-space: nowrap; color: #00FDFF" style-hover="color: #6EF7F9">открыть целиком ↗</a>
               <button onClick="{{ artToggle }}" style="margin-left: auto; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px 0 8px; border: none; border-radius: 999px; background: #FFFFFF; color: #0C0C0A; font-size: 14px; font-weight: 700; cursor: pointer" style-hover="background: #E4FDFE"><span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #0C0C0A; color: #FFFFFF; font-size: 15px">←</span>Назад</button>
             </div>
             <div ref="{{ repBoxRef }}" style="position: relative; height: 516px; border-radius: 18px; background: #FFFFFF; overflow: hidden">
@@ -1008,8 +1009,8 @@ window.YM_ID = 0;
             <div style="font-weight: 800">📊 Русский язык ЕГЭ</div>
             <div>Пробник 24 января</div>
             <div style="margin-top: 10px">Первичный балл — <span style="font-family: 'IBM Plex Mono', monospace; font-weight: 700">39/50</span></div>
-            <div>Тестовый балл — <span style="font-family: 'IBM Plex Mono', monospace; font-weight: 700">74/100</span> <span style="padding: 1px 6px; border-radius: 6px; background: #D7F205; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 700">↑5</span></div>
-            <div>Прогноз — <span style="font-family: 'IBM Plex Mono', monospace; font-weight: 700">76–81</span></div>
+            <div>Тестовый балл — <span style="font-family: 'IBM Plex Mono', monospace; font-weight: 700">72/100</span> <span style="padding: 1px 6px; border-radius: 6px; background: #D7F205; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 700">↑5</span></div>
+            <div>Прогноз — <span style="font-family: 'IBM Plex Mono', monospace; font-weight: 700">74–79</span></div>
             <div style="margin-top: 10px">📌 Темы для повторения:</div>
             <div>• №9 — Правописание корней</div>
             <div>• №21 — Пунктуационный анализ</div>
@@ -1020,7 +1021,7 @@ window.YM_ID = 0;
             <div style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #9AA6AA; text-align: right; margin-top: 4px">18:42</div>
           </div>
           </sc-if>
-          <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #7B8A8F; text-align: center; margin-top: 4px">Отписка — «Стоп» в ВК или /stop в Telegram</div>
+          <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #7B8A8F; text-align: center; margin-top: auto; padding-top: 4px">Отписка — «Стоп» в ВК или /stop в Telegram</div>
         </div>
       </div>
     </div>
@@ -1050,7 +1051,7 @@ window.YM_ID = 0;
       </div>
       <div style="padding: 26px 26px 24px; border-radius: 26px; background: #0C0C0A; color: #FFFFFF; display: flex; flex-direction: column; min-height: 210px">
         <div style="font-size: 40px; line-height: .6; color: #00FDFF; font-weight: 800">«</div>
-        <p style="margin: 16px 0 0; font-size: 15px; line-height: 1.55; font-style: italic">Вот и нашелся отличный ответ на вопрос родителей о том, каковы успехи его ребенка. Теперь можно можно не только говорить о результатах , но и сразу указывать на те задания, что от пробник к пробник "проседают".&nbsp;</p>
+        <p style="margin: 16px 0 0; font-size: 15px; line-height: 1.55; font-style: italic">Вот и нашёлся отличный ответ на вопрос родителей о том, каковы успехи их ребёнка. Теперь можно не только говорить о результатах, но и сразу указывать на те задания, что от пробника к пробнику «проседают».</p>
         <div style="margin-top: auto; padding-top: 20px; display: flex; align-items: center; gap: 11px">
           <div>
             <div style="font-size: 13.5px; font-weight: 700">Артём П.</div>
@@ -1449,10 +1450,10 @@ window.YM_ID = 0;
             <circle cx="60" cy="{{ c1y }}" r="6" fill="#FFFFFF" stroke="#0C0C0A" stroke-width="3" style="animation: fadeIn .3s ease .35s both"></circle>
             <circle cx="230" cy="{{ c2y }}" r="6" fill="#FFFFFF" stroke="#0C0C0A" stroke-width="3" style="animation: fadeIn .3s ease .75s both"></circle>
             <circle cx="400" cy="{{ c3y }}" r="7" fill="#D7F205" stroke="#0C0C0A" stroke-width="3" style="animation: fadeIn .3s ease 1.15s both"></circle>
-            <text x="60" y="{{ t1y }}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#0C0C0A" style="animation: fadeIn .3s ease .4s both">{{ t1 }}</text>
-            <text x="230" y="{{ t2y }}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#0C0C0A" style="animation: fadeIn .3s ease .8s both">{{ t2 }}</text>
-            <text x="400" y="{{ t3y }}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#0C0C0A" style="animation: fadeIn .3s ease 1.2s both">{{ t3 }}</text>
-            <text x="580" y="{{ fcTy }}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14" font-weight="700" fill="#007C7E" style="animation: fadeIn .5s ease 1.6s both">{{ fcLabel }}</text>
+            <text ref="{{ t1R }}" x="60" y="{{ t1y }}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#0C0C0A" style="animation: fadeIn .3s ease .4s both"></text>
+            <text ref="{{ t2R }}" x="230" y="{{ t2y }}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#0C0C0A" style="animation: fadeIn .3s ease .8s both"></text>
+            <text ref="{{ t3R }}" x="400" y="{{ t3y }}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="700" fill="#0C0C0A" style="animation: fadeIn .3s ease 1.2s both"></text>
+            <text ref="{{ fcLabelR }}" x="580" y="{{ fcTy }}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="14" font-weight="700" fill="#007C7E" style="animation: fadeIn .5s ease 1.6s both"></text>
             <text x="60" y="152" text-anchor="middle" font-family="Onest, sans-serif" font-size="12.5" fill="#7B8A8F">сентябрь</text>
             <text x="230" y="152" text-anchor="middle" font-family="Onest, sans-serif" font-size="12.5" fill="#7B8A8F">ноябрь</text>
             <text x="400" y="152" text-anchor="middle" font-family="Onest, sans-serif" font-size="12.5" fill="#7B8A8F">январь</text>
@@ -1576,27 +1577,27 @@ const POS_BG = "#D7F205", POS_FG = "#0C0C0A", NEG_BG = "#0C0C0A", NEG_FG = "#00F
 
 // код, тестовый, средний, первичный, дельта, подпись, [4 блока сочинения], [дельты блоков], [3 зоны], вывод
 const STUDENTS = [
-  ["11А-04",72,67,39,3,"сильный, тянет комментарий",[19,4,4,11],[0,1,0,-1],[
+  ["11А-04",72,67,39,3,"сильный, тянет комментарий",[20,4,4,11],[0,1,0,-1],[
       [2,"Лексический анализ слова","Повторить многозначность, синонимы, антонимы, омонимы и фразеологизмы: нужное значение слова редко стоит в словарной статье первым.",33,18,2,3],
       [24,"Виды информации в тексте","Повторить функционально-смысловые типы речи: рассуждение внутри повествования путают чаще всего, а вопрос всегда про весь фрагмент.",33,27,2,3],
       [27,"Развёрнутый ответ · критерий К2","Для максимума по К2 поясните оба примера и разберите связь между ними. Без разбора связи можно получить 2 балла за два подходящих пояснённых примера.",66,52,8,22]
     ],"Слабее всего идёт К2 — Комментарий из части «Содержание»: набрано 33 % от возможного."],
-  ["11А-10",70,61,37,14,"самый большой рост в классе",[20,5,4,11],[1,1,0,0],[
+  ["11А-10",70,61,38,14,"самый большой рост в классе",[18,5,4,11],[1,1,0,0],[
       [8,"Синтаксические нормы","Повторить девять типов ошибок: деепричастный оборот при безличном предложении, косвенная речь, предлоги благодаря, согласно, вопреки.",33,45,4,6],
       [22,"Изобразительно-выразительные средства","Повторить тропы, лексические средства, приёмы и синтаксические средства четырьмя отдельными списками — путаница идёт между приёмом и тропом.",50,64,3,6],
       [13,"Правописание НЕ и НИ","Повторить зависимое слово у причастия, противопоставление с союзом а и конструкции вовсе не, далеко не.",33,36,2,3]
     ],"Рост держится на грамотности: К7 и К8 без потерь три пробника подряд."],
-  ["11А-06",63,57,33,9,"вырос за счёт пунктуации",[16,3,3,10],[1,0,-1,1],[
+  ["11А-06",63,57,33,9,"вырос за счёт пунктуации",[17,3,3,10],[1,0,-1,1],[
       [7,"Морфологические нормы","Повторить множественное число на -ы и -а, родительный падеж множественного числа, склонение числительных и повелительное наклонение.",0,36,3,3],
       [19,"Знаки препинания в СПП","Повторить составные союзы, которые могут расчленяться, и придаточные внутри главной части предложения.",33,45,2,3],
       [1,"Логико-смысловые отношения в тексте","Повторить разряды союзов и союзных слов, вводные слова, указательные и личные местоимения, наречия-скрепы.",33,45,2,3]
     ],"Содержание развёрнутого ответа держится на 3 из 6 — следующий шаг именно здесь, а не в грамотности."],
-  ["11А-12",51,49,24,-3,"просел после каникул",[12,2,3,7],[-2,-1,0,-1],[
+  ["11А-12",51,49,25,-3,"просел после каникул",[13,2,3,7],[-2,-1,0,-1],[
       [9,"Правописание корней","Повторить чередующиеся корни и исключения — отрасль, росток, полог, скачок, сочетать.",33,55,2,3],
       [21,"Пунктуационный анализ","Повторить функции тире, двоеточия и запятой: совпадать должна функция знака, а не его вид.",0,45,3,3],
       [27,"Развёрнутый ответ · грамотность","Повторить К7–К10 по своим же работам: одни и те же ошибки повторяются в трёх пробниках подряд.",41,52,13,22]
     ],"Просадка идёт по грамотности: 7 из 12 при среднем по классу 6.3 — но тренд отрицательный."],
-  ["11А-07",42,45,19,-1,"нужна работа с текстом",[9,2,2,5],[-1,0,0,-1],[
+  ["11А-07",42,45,19,-1,"нужна работа с текстом",[10,2,2,5],[-1,0,0,-1],[
       [2,"Лексический анализ слова","Повторить многозначность и фразеологизмы: задание требует выписать слово строго в той форме, в какой оно стоит в тексте.",0,18,3,3],
       [16,"Однородные члены и ССП","Повторить одиночное и: сначала считают грамматические основы, потом решают про запятую.",0,73,3,3],
       [27,"Развёрнутый ответ · содержание","Повторить структуру ответа: без сформулированной позиции автора К1 и К3 обнуляются вместе с комментарием.",32,52,15,22]
@@ -1656,7 +1657,7 @@ const ESSAY_NAMES = [["Все критерии",22],["Содержание",6],[
 
 class Component extends DCLogic {
   state = {
-    hero: 0, open: null, tw: 0, step: 0, art: false,
+    hero: 0, open: null, tw: 0, step: 0, art: null,
     curtain: 54, tilt: null, vis: {},
     rep: { head: true, blocks: true, essay: true, rec: true },
     tasks: {}, crit: {}, entryCode: "11А-07", saved: false, botStage: 0, hPlan: -1, logoHover: false,
@@ -2040,11 +2041,15 @@ class Component extends DCLogic {
       ch = {
         chPts: "60," + Y(first) + " 230," + Y(mid) + " 400," + Y(last),
         c1y: Y(first), c2y: Y(mid), c3y: Y(last),
-        t1: first, t2: mid, t3: last, t1y: Y(first) - 14, t2y: Y(mid) - 14, t3y: Y(last) - 16,
+        t1y: Y(first) - 14, t2y: Y(mid) - 14, t3y: Y(last) - 16,
         fcY: Y(last + 7), fcH: Math.max(8, Y(last + 2) - Y(last + 7)), fcMid: Y(last + 4.5),
-        fcTy: Y(last + 7) - 10, fcLabel: (last + 2) + "–" + (last + 7)
+        fcTy: Y(last + 7) - 10,
+        // подстановка {{ }} внутри SVG <text> не рисуется, поэтому текст ставится через ref
+        t1R: el => { if (el) el.textContent = first; }, t2R: el => { if (el) el.textContent = mid; },
+        t3R: el => { if (el) el.textContent = last; }, fcLabelR: el => { if (el) el.textContent = (last + 2) + "–" + (last + 7); }
       };
     }
+    const artOn = st.art === null ? !!st.vis.otchet : st.art;
     const cOn = !!st.vis.contacts;
     const cA = {};
     for (let i = 0; i < 7; i++) cA["cA" + i] = cOn ? "revealUp .55s cubic-bezier(.2,.8,.3,1) " + (0.08 + i * 0.07).toFixed(2) + "s backwards" : "none";
@@ -2060,7 +2065,7 @@ class Component extends DCLogic {
       c.w = (isMark ? Math.round(v / 5 * 100) : v) + "%";
       return c;
     });
-    const heroAvg = isMark ? (heroCardsS.reduce((a, c) => a + c.test, 0) / 4).toFixed(1).replace(".", ",") : Math.round(heroCardsS.reduce((a, c) => a + c.test, 0) / 4);
+    const heroAvg = isMark ? (heroCardsS.reduce((a, c) => a + c.test, 0) / 4).toFixed(1).replace(".", ",") : sj.id === "rus" ? 57 : sScore(28 / 50 * sj.max);
     const heroSumS = Math.round((HERO_CELLS.reduce((a, b) => a + b, 0) + 20) / 50 * sj.max);
     const hoursRaw = seats * 5 * 6 / 60;
     const hoursTxt = hoursRaw < 1 ? Math.round(hoursRaw * 60) + " мин" : "≈ " + Math.round(hoursRaw) + " ч";
@@ -2188,14 +2193,14 @@ class Component extends DCLogic {
 
       steps: steps, stepCards: stepCards,
 
-      artToggle: () => { this.setState(s => ({ art: !s.art })); requestAnimationFrame(() => this.fitReport()); },
-      artLabel: st.art ? "Скрыть отчёт" : "Показать отчёт",
-      artArrow: st.art ? "rotate(180deg)" : "rotate(0deg)",
-      artO: st.art ? 1 : 0,
-      artT: st.art ? "translateX(0) scale(1)" : "translateX(56px) scale(.97)",
-      artBlur: st.art ? "blur(0px)" : "blur(8px)",
-      artPE: st.art ? "auto" : "none",
-      artClosedO: st.art ? 0 : 1,
+      artToggle: () => { this.setState(s => ({ art: !(s.art === null ? s.vis.otchet : s.art) })); requestAnimationFrame(() => this.fitReport()); },
+      artLabel: artOn ? "Скрыть отчёт" : "Показать отчёт",
+      artArrow: artOn ? "rotate(180deg)" : "rotate(0deg)",
+      artO: artOn ? 1 : 0,
+      artT: artOn ? "translateX(0) scale(1)" : "translateX(56px) scale(.97)",
+      artBlur: artOn ? "blur(0px)" : "blur(8px)",
+      artPE: artOn ? "auto" : "none",
+      artClosedO: artOn ? 0 : 1,
 
       faq: faq,
       tgBg: tg.bg, tgFg: tg.fg, mailBg: ml.bg, mailFg: ml.fg,
