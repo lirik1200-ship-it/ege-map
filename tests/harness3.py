@@ -110,6 +110,8 @@ async def main():
             await page.click('.demo-student-card')
             t2=await page.evaluate("document.querySelector('#screen-student').innerText")
             r=[]
+            if 'вымышленных' in t or 'Пример класса' in t: r.append('demo caption')
+            if '· за всё время' in t2: r.append('repeated caption')
             if n!=15: r.append(f'cards={n}')
             if bad.search(t) or bad.search(t2): r.append('bad text '+(bad.search(t) or bad.search(t2)).group(0))
             if not await page.query_selector('#back-btn'): r.append('no back')

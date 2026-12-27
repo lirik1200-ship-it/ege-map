@@ -71,8 +71,12 @@
   #global-tooltip .tt-num{font-family:var(--f-num),monospace;font-size:11px;color:#8E93A3;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;display:block}
   @keyframes shimmer{0%{background-position:-600px 0}100%{background-position:600px 0}}
   .skeleton{background:linear-gradient(90deg,#EDEFF3 0%,#F6F7F9 40%,#EDEFF3 80%);background-size:600px 100%;animation:shimmer 1.4s linear infinite}
+  #zeroing-help summary::-webkit-details-marker{display:none}
+  #zeroing-help[open] summary svg{transform:rotate(180deg)}
   .matrix-wrap{overflow:auto;max-height:70vh}
   .matrix th,.matrix td{border-bottom:1px solid #EEF0F4}
+  .row-open:focus-within>td,.row-open:focus-within>th{box-shadow:inset 0 2px #057572,inset 0 -2px #057572}
+  .task-review{position:sticky;left:0;max-width:min(54ch,100vw - 5rem);white-space:normal}
   .task-chip{cursor:help;border-bottom:1px dashed #C7CBD4}
   .task-chip:hover{color:#0C6E73;border-bottom-color:#0C6E73}
   .cell{width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
@@ -3044,7 +3048,7 @@ const FAQ=[
   {q:"Можно исправить уже внесённый пробник?",
    a:"Да. Внесите его заново: выберите тот же код и ту же дату, и старая запись заменится новой."},
   {q:"Что делать, если ученик писал не весь вариант, а только часть заданий?",
-   a:"На экране «Ввести пробник» выберите «Набор заданий» и заполните только те задания, которые были в работе. Остальные не попадут в статистику и будут отмечены серой ячейкой. Баллы набора войдут в разбор по заданиям и в зоны роста, но тестовый балл и прогноз по нему не считаются: сумма за часть работы несравнима с полным вариантом. В режиме «Стандартный вариант» пустое поле считается нулём."},
+   a:"Выберите «Набор заданий» и внесите баллы только за задания из работы. Приложение учтёт их в разборе по заданиям. Для расчёта итогового балла и прогноза нужен полный вариант."},
   {q:"Насколько точен прогноз?",
    a:"При устойчивом тренде показан ориентир через два полных пробника. Последние работы влияют на него сильнее. Если полных работ меньше трёх или тренд неустойчив, диапазон рассчитывается без продления тренда. Вероятность результата на экзамене приложение не оценивает."},
   {q:"Какие предметы поддерживаются?",
@@ -3423,7 +3427,7 @@ const HELP_STEPS=[
       <span class="text-[11px] text-ink-400 ml-1">— составляются сами</span>
     </div>`},
   {icon:"3", title:"Внесите первый пробник",
-   body:`Нажмите на кнопку «Ввести пробник» в шапке сайта. Выберите код ученика и дату, дальше баллы проставляются по каждому заданию (для сочинения, изложения и других развёрнутых ответов — по критериям). Итоговый первичный и переводной балл считаются автоматически, справа сразу видно результат. Если в работе есть критерий, который по правилам обнуляет другие, ничего считать не нужно: поставьте за него баллы, и приложение само проставит нули в зависимых критериях и заблокирует их (клетки станут серыми, при наведении видна причина).¶Отдельной кнопкой вы выбираете, что писал ученик: полный вариант или только часть заданий. Так можно вносить как стандартные варианты, так и работы с выбранными заданиями. «Стандартный вариант» — все задания экзамена. «Набор заданий» — сокращённый пробник: заполните только те задания, что были в работе, а остальные оставьте пустыми — они не попадут в статистику, поскольку не могут быть переведены по шкале. Тестовый балл и прогноз по набору не считаются, зато баллы идут в разбор по заданиям и в зоны роста.`,
+   body:`Нажмите «Ввести пробник», выберите код ученика и дату. Внесите баллы за задания и по критериям развёрнутых ответов. Если один критерий обнуляет другие, приложение поставит нули и заблокирует зависимые поля. Нажмите на серую клетку, чтобы узнать причину.¶В режиме «Полный вариант» приложение засчитает пустые клетки за нули. В режиме «Набор заданий» в разбор попадут только заполненные клетки. Для расчёта итогового балла и прогноза нужен полный вариант.`,
    action:{label:"Открыть «Ввести пробник» →", screen:"screen-entry"},
    done:()=>state.students.some(st=>st.exams&&st.exams.length>0),
    visual:`<video controls preload="none" playsinline poster="./video/instr-03-vnesite-probnik.jpg" class="mt-3 mb-1 w-full rounded-2xl bg-ink-900 aspect-video" aria-label="Видео-инструкция: как внести первый пробник"><source src="./video/instr-03-vnesite-probnik.mp4" type="video/mp4"></video><div class="mt-3 flex gap-1.5 items-center">
@@ -3736,7 +3740,6 @@ function renderAuth(){
               <div class="inline-flex gap-1 p-1 rounded-full bg-paper" role="tablist">
                 ${AUTH_DEMO.map((d,i)=>`<button type="button" role="tab" data-demo-tab="${i}" class="auth-demo-tab px-3.5 py-1.5 rounded-full text-[12.5px] font-bold transition">${d.tab}</button>`).join("")}
               </div>
-              <span class="font-mono text-[11px] text-ink-500">пример · данные вымышленные</span>
             </div>
             <div id="auth-demo-body" class="mt-4 min-h-[168px]"></div>
             <div class="mt-3 h-1 rounded-full bg-gray-100 overflow-hidden"><div id="auth-demo-bar" class="auth-bar h-full rounded-full bg-accent-500" style="width:0"></div></div>
@@ -4004,7 +4007,7 @@ function renderEmptyCabinet(student){
       <div class="mb-6">
         <span class="font-mono font-bold text-base bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md">${escHtml(student.code)}</span>
         <h1 class="font-display font-extrabold text-2xl mt-3">Твой кабинет готов</h1>
-        <p class="text-sm text-ink-500 mt-1">${escHtml(EXAMS[state.exam].label)} · ${escHtml(AUTHOR.brand)}</p>
+        <p class="text-sm text-ink-500 mt-1">${escHtml(EXAMS[state.exam].fullName)}</p>
       </div>
       <div class="bg-white rounded-2xl shadow-soft p-6 mb-4 text-center">
         <div class="text-3xl mb-2">📭</div>
@@ -4067,23 +4070,15 @@ document.addEventListener("click",e=>{
   host?.querySelector("#first-class, #empty-add, .entry-for, #entry-student")?.focus();
 });
 
-function demoLesson(){
+function demoActions(){
   if(state.mode!=="demo") return "";
   const rows=groupReport(state.students,state.taskNumbers,"last").rows;
   const row=rows.filter(r=>r.fails.length).sort((a,b)=>b.fails.length-a.fails.length)[0];
-  const count=row?row.possible/maxScoreFor(row.task):0;
-  const action=state.exam==="ege"&&row?.task===12
-    ?"Предложите классу объяснить, почему пишем «клеят» и «клеящий». Для проверки дайте новую пару «строят — строящий»."
-    :"Разберите один пример вместе. Затем дайте похожее задание без подсказки и сравните ответы.";
-  return `<section class="bg-white rounded-2xl shadow-soft p-5 sm:p-6 mb-5" aria-label="Разбор демо-класса">
-    <p class="text-sm text-ink-700">${!publicDemo?"Сервис недоступен. Открыт пример. ":""}Демо-класс · ${state.students.length} вымышленных учеников · Изменения не сохраняются</p>
-    ${row?`<h2 class="font-display font-bold text-xl mt-3">№ ${row.task}. ${escHtml(EGE_TOPICS[row.task]?.title||"Что повторить")}</h2>
-      <p class="mt-2 text-sm leading-relaxed max-w-3xl"><b>В последнем пробнике ${row.fails.length} из ${count} получили за это задание ноль.</b> ${action}</p>`:""}
-    <div class="flex flex-wrap gap-2 mt-4">
-      <button id="demo-evidence" data-example="${row?.task||""}" class="rounded-full min-h-[44px] px-5 bg-ink-900 text-white font-semibold text-sm">Посмотреть разбор класса</button>
-      ${publicDemo?`<a href="?signup=1" class="inline-flex items-center rounded-full min-h-[44px] px-5 bg-accent-500 text-ink-900 font-bold text-sm">Зарегистрироваться бесплатно</a>`:""}
-    </div>
-  </section>`;
+  return `${publicDemo?"":'<p role="alert" class="mb-3">Сервис недоступен. Открыт пример.</p>'}
+    <div class="flex flex-col sm:flex-row gap-2.5 mb-5">
+      <button id="demo-evidence" data-example="${row?.task||""}" class="rounded-full min-h-[48px] px-5 bg-ink-900 hover:bg-black text-white font-semibold text-sm transition">Посмотреть разбор класса</button>
+      ${publicDemo?`<a href="?signup=1" class="inline-flex items-center justify-center rounded-full min-h-[48px] px-5 bg-accent-500 hover:bg-accent-600 text-ink-900 font-bold text-sm transition">Зарегистрироваться бесплатно</a>`:""}
+    </div>`;
 }
 function renderStudentList(){
   const canEdit=modeConfig().canEdit;
@@ -4124,12 +4119,12 @@ function renderStudentList(){
   }
 
   $("#screen-list").innerHTML=`
-    ${demoLesson()}
+    ${demoActions()}
     <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-5">
       <div>
         <h1 class="font-display font-extrabold text-2xl tracking-tight">${escHtml(classKeyTitle(state.currentClass))}</h1>
         <p class="text-sm text-ink-500 mt-1">
-          ${escHtml(EXAMS[state.exam].subject)} · ${escHtml(EXAMS[state.exam].label.replace(" · литература",""))} · ${escHtml(EXAMS[state.exam].grade)}
+          ${escHtml(EXAMS[state.exam].fullName)}
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -4176,7 +4171,7 @@ function renderStudentList(){
             <div class="shrink-0">${s?trendMarkup(s.deltaSecondary):""}</div>
           </div>
           <button data-student="${escAttr(st.id)}" class="student-card text-left w-full">
-            ${!s?`<div class="text-sm text-ink-500 leading-relaxed">Пока только наборы заданий — они разобраны по заданиям, а ${escHtml(SCORE_WORD)} появится после стандартного варианта.</div>`:`
+            ${!s?`<div class="text-sm text-ink-500 leading-relaxed">Внесены только наборы заданий. Итоговый балл появится после полного варианта.</div>`:`
             <div class="flex items-end gap-6">
               <div><div class="font-mono font-bold text-3xl tnum leading-none">${escHtml(s.last.scoreText)}</div><div class="text-[11px] uppercase tracking-wide text-ink-500 mt-1.5">${escHtml(SCORE_WORD)}</div></div>
               <div><div class="font-mono font-bold text-xl tnum leading-none text-ink-700">${s.avgSecondary}</div><div class="text-[11px] uppercase tracking-wide text-ink-500 mt-1.5">средний</div></div>
@@ -4288,7 +4283,6 @@ function renderStudentList(){
     route("screen-group");
     const trigger=document.querySelector(`#screen-group tr[data-task="${evidence.dataset.example}"] button[aria-expanded]`);
     if(trigger){
-      trigger.click();
       trigger.focus({preventScroll:true});
       // Дождаться применения стилей сетки и первого расчёта высоты графиков.
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -4450,10 +4444,7 @@ function activateDemo(){
 }
 function renderDemoList(){
   $("#screen-list").innerHTML=`
-    <div class="bg-amber-50 text-amber-800 rounded-2xl p-4 text-sm mb-6 flex flex-wrap items-center gap-3">
-      <div class="flex-1 min-w-[240px]">Это пример: 15 вымышленных учеников со случайными баллами по «${escHtml(EXAMS[state.exam].subject)}», чтобы посмотреть, как работает сервис. Ничего из этого не сохраняется.</div>
-      <button id="demo-exit" class="px-4 py-2 rounded-xl bg-white border border-amber-300 hover:border-amber-500 text-amber-800 text-sm font-semibold transition whitespace-nowrap">Создать свой класс</button>
-    </div>
+    <button id="demo-exit" class="px-5 min-h-[48px] mb-5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition">Создать свой класс</button>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       ${state.demoStudents.map(st=>{
         const s=summarize(st);
@@ -4461,7 +4452,6 @@ function renderDemoList(){
         <div class="bg-white rounded-2xl shadow-soft hover:shadow-lift border border-transparent hover:border-brand-100 p-5 transition-all duration-200">
           <div class="flex items-center gap-2 flex-wrap mb-4">
             <span class="font-mono font-bold text-base leading-snug bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md">${escHtml(st.code)}</span>
-            <span class="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-700 text-[11px] font-semibold whitespace-nowrap">Пример класса</span>
           </div>
           <button data-demo-student="${escAttr(st.id)}" class="demo-student-card text-left w-full">
             <div class="flex items-end gap-6">
@@ -4948,17 +4938,14 @@ function renderGroup(){
       <div class="bg-white rounded-2xl shadow-soft p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
         <div class="text-xs uppercase tracking-wide text-ink-500 mb-3">Разброс</div>
         <div class="font-mono font-bold text-3xl tnum">${g.scoredEntries.length?`${g.min}–${g.max}`:"—"}</div>
-        <div class="mt-3 text-xs text-ink-500">от слабейшей к сильнейшей работе</div>
       </div>
       <div class="bg-white rounded-2xl shadow-soft p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
         <div class="text-xs uppercase tracking-wide text-ink-500 mb-3">Ниже порога</div>
         <div class="font-mono font-bold text-3xl tnum ${g.belowPass?"text-amber-600":"text-emerald-600"}">${g.belowPass}</div>
-        <div class="mt-3 text-xs text-ink-500">${plural(g.belowPass,"ученик","ученика","учеников")} из ${g.scoredEntries.length} · ${escHtml(EXAMS[state.exam].passNote)}</div>
       </div>
       <div class="bg-white rounded-2xl shadow-soft p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
         <div class="text-xs uppercase tracking-wide text-ink-500 mb-3">Задание с самым низким процентом</div>
         <div class="font-mono font-bold text-3xl tnum">№${g.weakest[0]?g.weakest[0].task:"—"}</div>
-        <div class="mt-3 text-xs text-ink-500 truncate">${g.weakest[0]?escHtml(EGE_TOPICS[g.weakest[0].task].title):""}</div>
       </div>
     </div>
 
@@ -5018,11 +5005,10 @@ function renderGroup(){
         const rows=g.essayRows.filter(r=>r.meta.block===part.block);
         return `
         <div class="bg-white rounded-2xl shadow-soft p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
-          <div class="flex items-baseline justify-between gap-2 mb-1">
+          <div class="flex items-baseline justify-between gap-2 mb-3">
             <h2 class="font-display font-bold text-lg">${escHtml(part.block)}</h2>
             <span class="font-mono font-bold text-lg tnum ${pc<50?"text-rose-600":""}">${pc}%</span>
           </div>
-          <p class="text-xs text-ink-500 mb-4">средний ${part.avg} из ${part.max} · разброс ${part.min}–${part.max_value} · ${part.count} ${plural(part.count,"работа","работы","работ")}</p>
           <div class="h-2 rounded-full bg-gray-100 overflow-hidden mb-5"><div class="h-full rounded-full ${barColor(pc)}" style="width:${pc}%"></div></div>
           <div class="space-y-2.5">
             ${part.isTest?(()=>{
@@ -5056,7 +5042,7 @@ function renderGroup(){
       <div class="p-5 sm:p-6 pb-4 flex flex-wrap items-baseline justify-between gap-3">
         <div>
           <h2 class="font-display font-bold text-lg">Сводная таблица</h2>
-          <p class="text-xs text-ink-500 mt-1">Нажмите на строку, чтобы увидеть, кто именно не набрал максимум${noExamStudents.length?` · серым — ${plural(noExamStudents.length,"код","кода","кодов")} без пробника, на статистику класса не влияет`:""}</p>
+          ${noExamStudents.length?`<p class="text-xs text-ink-500 mt-1">Серым отмечены ученики без пробника.</p>`:""}
         </div>
         <div class="flex gap-1 text-xs">
           <button data-sort="rate" class="px-3 py-1.5 rounded-lg font-medium transition ${state.groupSort==="rate"?"bg-brand-50 text-brand-600":"text-ink-500 hover:text-ink-900"}">Сначала слабые</button>
@@ -5084,7 +5070,7 @@ function renderGroup(){
                     data-label="Задание ${escAttr(r.task)}" data-title="${escAttr(topic.title)}" data-rule="${escAttr(topic.review)}" tabindex="0">${r.task}</span>
                   <span class="ml-2 text-xs text-ink-500 hidden md:inline">${escHtml(topic.title)}</span>
                 </th>
-                <td class="px-3 py-1.5 text-right font-mono text-xs tnum ${pc<50?"text-rose-600":"text-ink-500"}"><button type="button" aria-expanded="false" aria-label="Разбор задания ${r.task}, выполнено на ${pc}%">${pc}%</button></td>
+                <td class="px-3 py-1.5 text-right font-mono text-xs tnum ${pc<50?"text-rose-600":"text-ink-500"}"><button type="button" aria-expanded="false" aria-label="Что повторить по заданию ${r.task}, выполнено на ${pc}%">${pc}%</button></td>
                 ${g.entries.map(x=>{
                   const st=cellStyle(r.byStudent[x.student.id],maxScoreFor(r.task));
                   return `<td class="px-1.5 py-1 text-center"><span class="cell ${st.cls}">${st.text}</span></td>`;}).join("")}
@@ -5109,13 +5095,11 @@ function renderGroup(){
       const trigger=tr.querySelector("button[aria-expanded]");
       if(next&&next.dataset.detail){ next.remove(); trigger.setAttribute("aria-expanded","false"); return; }
       trigger.setAttribute("aria-expanded","true");
-      const r=g.rows.find(x=>x.task===+tr.dataset.task);
       const detail=document.createElement("tr");
       detail.dataset.detail="1";
-      detail.innerHTML=`<td colspan="${g.entries.length+noExamStudents.length+2}" class="bg-paper px-4 py-3 text-xs leading-relaxed">
-        ${r.fails.length?`<div class="mb-1"><span class="text-rose-600 font-semibold">Ноль баллов</span> <span class="font-mono">${escHtml(r.fails.join(", "))}</span></div>`:""}
-        ${r.partial.length?`<div><span class="text-amber-600 font-semibold">Частично</span> <span class="font-mono">${escHtml(r.partial.join(", "))}</span></div>`:""}
-        ${(!r.fails.length&&!r.partial.length)?`<span class="text-emerald-600">У всех, кто выполнял задание, максимальный балл.</span>`:""}
+      const topic=EGE_TOPICS[tr.dataset.task];
+      detail.innerHTML=`<td colspan="${g.entries.length+noExamStudents.length+2}" class="bg-paper px-4 py-3 text-sm leading-relaxed">
+        <div class="task-review">${escHtml(topic?.review||topic?.title||"Задание "+tr.dataset.task)}</div>
       </td>`;
       tr.after(detail);
     };
@@ -5469,7 +5453,7 @@ function renderDashboard(student,readOnly,demo){
     <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
         <h1 class="font-display font-extrabold text-3xl tracking-tight font-mono bg-accent-500 text-ink-900 inline-block px-2.5 py-0.5 rounded-lg align-middle">${escHtml(student.code)}</h1>
-        ${readOnly&&!demo?`<p class="text-sm text-ink-500 mt-1">Твоя страница результатов · ${escHtml(EXAMS[state.exam].label)} · ${escHtml(AUTHOR.brand)}</p>`:(!demo&&note?`<p class="text-sm text-ink-500 mt-1">${escHtml(note)}</p>`:"")}
+        ${readOnly&&!demo?`<p class="text-sm text-ink-500 mt-1">${escHtml(EXAMS[state.exam].fullName)}</p>`:(!demo&&note?`<p class="text-sm text-ink-500 mt-1">${escHtml(note)}</p>`:"")}
       </div>
       <div class="flex gap-2">
         ${s?`<button id="report-btn" class="px-4 py-2 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition">${(readOnly&&!demo)?"Скачать отчёт":"Отчёт для родителей"}</button>`:""}
@@ -5489,8 +5473,7 @@ function renderDashboard(student,readOnly,demo){
     </div>`:""; })()}
     ${s?summaryCardsMarkup(s,student.exams.length):`
     <div class="mb-6 bg-white rounded-2xl shadow-soft p-5 text-sm text-ink-500 leading-relaxed">
-      Пока внесены только наборы заданий (${student.exams.length}). Они учтены в разборе по заданиям ниже,
-      а ${escHtml(SCORE_WORD)}, прогноз, график и отчёт появятся после первого стандартного варианта.
+      Ниже разобраны отдельные задания. Итоговый балл, прогноз, график и отчёт появятся после первого полного варианта.
     </div>`}
     ${fc?forecastMarkup(fc):""}
     ${fc?scoreChartMarkup(fc):""}
@@ -5684,7 +5667,6 @@ function essayMarkup(essay){
         <div class="text-xs text-ink-500 mb-2">${essay.hasCriteria?"Все критерии":"Вся работа"}</div>
         <div class="font-mono font-bold text-2xl tnum">${essay.last} <span class="text-ink-300 text-base">/ ${essay.hasCriteria?ESSAY_MAX:MAX_PRIMARY}</span></div>
         <div class="mt-2">${trendMarkup(essay.delta)}</div>
-        <div class="text-[11px] text-ink-500 mt-2">средний ${essay.avg} за ${essay.count} ${plural(essay.count,"работу","работы","работ")}</div>
       </div>
       ${essay.blocks.map(b=>{
         const pc=Math.round(b.lastRate*100);
@@ -5694,7 +5676,6 @@ function essayMarkup(essay){
           <div class="font-mono font-bold text-2xl tnum">${b.last} <span class="text-ink-300 text-base">/ ${b.max}</span></div>
           <div class="mt-2">${trendMarkup(b.delta)}</div>
           <div class="h-1.5 rounded-full bg-gray-100 overflow-hidden mt-3"><div class="h-full rounded-full ${blockColors[b.block]||"bg-brand-500"}" style="width:${pc}%"></div></div>
-          <div class="text-[11px] text-ink-500 mt-2">средний ${b.avg} · за всё время ${Math.round(b.rate*100)}%</div>
         </div>`;}).join("")}
     </div>
 
@@ -6443,9 +6424,12 @@ function renderEntry(preselectId){
       <div>
         <h1 class="font-display font-extrabold text-2xl tracking-tight">Ввести пробник</h1>
       </div>
-      ${canEdit?`<button id="to-import" class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 hover:border-brand-500 text-sm font-semibold transition whitespace-nowrap">Импорт из таблицы</button>`:""}
+      ${canEdit?`<button id="to-import" class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 hover:border-brand-500 text-sm font-semibold transition whitespace-nowrap">Импорт из таблицы</button>`:`
+        <a id="entry-login" href="./app.html" class="inline-flex items-center justify-center gap-2 rounded-full bg-ink-900 hover:bg-black text-white font-semibold text-sm min-h-[46px] px-5 transition">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M3 12h12m-5-5 5 5-5 5"/></svg>
+          Войти в кабинет
+        </a>`}
     </div>
-    ${canEdit?"":`<div class="bg-amber-50 text-amber-800 rounded-2xl p-4 text-sm mb-6">Сохранение доступно только после входа.</div>`}
     ${canEdit&&!state.students.length?`<div class="bg-white p-4 rounded-2xl mb-4 text-sm">
       Для ручного ввода нужен код ученика. Из шаблона Excel коды загрузятся вместе с баллами.
       <button id="entry-start" class="px-4 min-h-[44px] font-bold underline">Перейти к ученикам</button></div>`:""}
@@ -6456,12 +6440,12 @@ function renderEntry(preselectId){
           <div class="text-xs uppercase tracking-wide text-ink-500 mb-2">Что писал ученик</div>
           <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Вид пробника">
             <button type="button" role="radio" data-entry-mode="full" class="entry-mode text-left px-4 py-3 rounded-xl border transition">
-              <span class="block text-sm font-semibold">Стандартный вариант</span>
-              <span class="block text-xs text-ink-500 mt-0.5 leading-snug">Все задания экзамена. Пустая клетка при сохранении станет нулём</span>
+              <span class="block text-sm font-semibold">Полный вариант</span>
+              <span class="block text-xs text-ink-700 mt-0.5 leading-snug">Пустая клетка означает 0 баллов.</span>
             </button>
             <button type="button" role="radio" data-entry-mode="set" class="entry-mode text-left px-4 py-3 rounded-xl border transition">
               <span class="block text-sm font-semibold">Набор заданий</span>
-              <span class="block text-xs text-ink-500 mt-0.5 leading-snug">Сокращённый пробник. Заполните только задания из набора, пустые в разбор не попадут</span>
+              <span class="block text-xs text-ink-700 mt-0.5 leading-snug">Пустые клетки не влияют на результат.</span>
             </button>
           </div>
         </div>
@@ -6493,14 +6477,18 @@ function renderEntry(preselectId){
             </label>`).join("")}
         </div>`:""}
         ${CRITERIA_KEYS.length?`
-        <div class="text-xs uppercase tracking-wide text-ink-500 mb-3">Критерии развёрнутых ответов · ${escHtml(CRITERIA_KEYS[0])}–${escHtml(CRITERIA_KEYS[CRITERIA_KEYS.length-1])}</div>
+        <div class="text-xs uppercase tracking-wide text-ink-500 mb-3">Критерии развёрнутых ответов</div>
         ${(()=>{ const z=zeroingHint(); return z?`
-        <div class="bg-route-tint text-route-900 rounded-xl p-3.5 text-xs leading-relaxed mb-4">
-          <b>Обнуляющие критерии.</b> По правилам оценивания некоторые критерии обнуляют другие. Вам ничего считать не нужно:
-          приложение само поставит нули и заблокирует эти поля (серые клетки).
-          Например, если за ${escHtml(z.trigger)} «${escHtml(z.title)}» ${z.cond}, то ${escHtml(z.names)} автоматически ${z.one?"станет":"станут"} 0.
-          Наведите или нажмите на серую клетку — увидите причину.
-        </div>`:""; })()}
+        <details id="zeroing-help" class="rounded-2xl bg-brand-50 text-ink-900 mb-4 px-4" open>
+          <summary class="flex items-center justify-between gap-3 min-h-[46px] text-sm font-semibold cursor-pointer">
+            Обнуляющие критерии
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 5 5 5-5"/></svg>
+          </summary>
+          <div class="pb-4 text-[13px] leading-relaxed">
+            <p>Если за <b>${escHtml(z.trigger)}</b> «${escHtml(z.title)}» ${escHtml(z.cond)}, приложение поставит 0 по ${z.one?"критерию":"критериям"} <b>${escHtml(z.names)}</b> и заблокирует ${z.one?"эту клетку":"эти клетки"}.</p>
+            <p class="mt-1 text-ink-700">Нажмите на серую клетку или наведите на неё курсор, чтобы узнать причину.</p>
+          </div>
+        </details>`:""; })()}
         <div class="grid grid-cols-[repeat(auto-fill,minmax(66px,1fr))] gap-2">
           ${CRITERIA_KEYS.map(k=>`
             <label class="block" data-crit-wrap="${k}" data-label="Критерий ${escAttr(k)}" data-title="${escAttr(ESSAY_CRITERIA[k].title)}" data-rule="${escAttr(ESSAY_CRITERIA[k].block)}" tabindex="0">
@@ -6525,7 +6513,7 @@ function renderEntry(preselectId){
           <textarea id="entry-comment" rows="3" maxlength="300" placeholder="На что ученику обратить внимание — увидит в кабинете и в уведомлениях ВКонтакте и Telegram. Не указывайте имя или контакты"
             class="w-full px-3 py-2 rounded-xl bg-paper border border-gray-200 text-xs focus:border-route-500 outline-none transition resize-none"></textarea>
         </div>
-        <button id="entry-save" class="w-full px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition mb-2 disabled:opacity-40" ${canEdit?"":"disabled"}>Сохранить пробник</button>
+        ${canEdit?`<button id="entry-save" class="w-full px-4 min-h-[46px] rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition mb-2 disabled:opacity-40">Сохранить пробник</button>`:""}
         <button id="entry-clear" class="w-full px-4 py-2 rounded-xl text-ink-500 hover:text-ink-900 text-sm transition">Очистить форму</button>
         <p id="entry-msg" role="status" class="text-xs text-ink-500 mt-3 leading-relaxed"></p>
       </div>
@@ -6611,7 +6599,7 @@ function renderEntry(preselectId){
         +Object.keys(d.essay).reduce((s,k)=>s+ESSAY_CRITERIA[k].max,0);
       $("#entry-max").textContent="/ "+setMax;
       $("#entry-secondary-row").classList.add("hidden");
-      if(note) note.textContent=`Набор заданий: ${SCORE_WORD} и прогноз по нему не считаются, баллы пойдут в разбор по заданиям.`;
+      if(note) note.textContent=`Для прогноза и перевода баллов нужен полный вариант.`;
       return;
     }
     const sc=EXAMS[state.exam].score(d.primary,d.essay,d.results);
@@ -6656,7 +6644,7 @@ function renderEntry(preselectId){
     });
     inp.addEventListener("animationend",()=>inp.classList.remove("cell-glow"));
     inp.addEventListener("keydown",e=>{
-      if(e.key==="Enter"){e.preventDefault();(inputs[i+1]||$("#entry-save")).focus();}
+      if(e.key==="Enter"){e.preventDefault();(inputs[i+1]||$("#entry-save")||$("#entry-login")).focus();}
       if(e.key==="ArrowRight"&&inputs[i+1]) inputs[i+1].focus();
       if(e.key==="ArrowLeft"&&inputs[i-1]) inputs[i-1].focus();
     });
@@ -6683,8 +6671,8 @@ function renderEntry(preselectId){
     modal.setAttribute("role","dialog"); modal.setAttribute("aria-modal","true");
     modal.innerHTML=`
       <div class="bg-white rounded-2xl shadow-lift max-w-md w-full p-6">
-        <h2 class="font-display font-extrabold text-xl mb-2">Не все клетки заполнены</h2>
-        <p class="text-sm text-ink-500 leading-relaxed mb-5">Пустых клеток: <b class="text-ink-900">${n}</b>. В стандартном варианте пустая клетка засчитывается как 0 баллов. Если ученик писал не все задания, сохраните работу как набор заданий: пустые клетки не попадут в статистику.</p>
+        <h2 class="font-display font-extrabold text-xl mb-2">Как учесть пустые клетки?</h2>
+        <p class="text-sm text-ink-500 leading-relaxed mb-5">В работе <b class="text-ink-900">${n} ${plural(n,"пустая клетка","пустые клетки","пустых клеток")}</b>. Если ученик выполнял только часть заданий, сохраните набор. Тогда пропуски не повлияют на результат.</p>
         <div class="flex flex-col gap-2">
           <button data-ans="zero" class="min-h-[46px] px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition">Засчитать пустые как 0 и сохранить</button>
           <button data-ans="set" class="min-h-[46px] px-4 py-2.5 rounded-full bg-white border border-gray-200 hover:border-ink-900 text-sm font-semibold transition">Сохранить как набор заданий</button>
@@ -6718,7 +6706,7 @@ function renderEntry(preselectId){
     }
     let isSet=entryMode==="set";
     if(!isSet){
-      // Стандартный вариант: пустая клетка — задание не решено, засчитываем 0
+      // Полный вариант: пустая клетка — задание не решено, засчитываем 0
       const empty=inputs.filter(i=>i.value===""&&!i.disabled);
       if(empty.length){
         const ans=await askEmpty(empty.length);

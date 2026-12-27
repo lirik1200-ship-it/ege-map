@@ -147,8 +147,34 @@ with sync_playwright() as pw:
     print('post-write reload failure OK')
     p.goto('http://app.test/app.html?demo=1')
     p.wait_for_selector('#screen-list:not(.hidden)')
-    assert '14 вымышленных' in p.inner_text('body')
+    assert p.locator('#screen-list .student-card').count()==14
+    assert 'вымышленных' not in p.inner_text('body')
+    assert p.locator('#demo-evidence').is_visible()
     shot('demo')
+    for exam in ev("Object.keys(EXAMS)"):
+        ev("key=>{switchExam(key); route('screen-list')}",exam)
+        assert p.locator('#screen-list .student-card').count()==14, exam
+        assert 'вымышленных' not in p.inner_text('#screen-list')
+        ev("route('screen-group')")
+        group=p.inner_text('#screen-group')
+        for caption in ('от слабейшей', 'ориентир приложения', '· разброс', 'Ноль баллов'):
+            assert caption not in group, (exam,caption)
+        p.locator('tr.row-open button[aria-expanded]').first.press('Enter')
+        assert p.inner_text('#screen-group .task-review').strip()
+        assert 'Ноль баллов' not in p.inner_text('#screen-group')
+        ev("route('screen-entry')")
+        assert p.locator('[data-entry-mode] span:first-child').all_text_contents()==['Полный вариант','Набор заданий']
+        assert p.locator('#entry-login').is_visible() and not p.locator('#entry-save').count()
+        for mode in ('set','full'):
+            p.locator(f'[data-entry-mode={mode}]').press('Enter')
+            assert p.locator('#entry-secondary-row').is_visible()==(mode=='full')
+        hint=ev('zeroingHint()')
+        assert p.locator('#zeroing-help').is_visible()==bool(hint)
+        if hint:
+            assert hint['names'] in p.inner_text('#zeroing-help')
+            p.fill(f'[data-criterion="{hint["trigger"]}"]','0')
+            assert p.locator('#screen-entry [data-criterion]:disabled').count()>0, exam
+    print('Public demo, class, entry modes and criteria OK')
     for file,needle in [('index.html','Тарифы'),('parents.html','/stop'),('report-sample.html','150 слов')]:
         p.goto('http://app.test/'+file)
         p.wait_for_function("s=>document.body.innerText.includes(s)",arg=needle)
