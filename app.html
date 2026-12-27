@@ -3625,7 +3625,7 @@ const AUTH_DEMO=[
       <div class="grid grid-cols-10 gap-1.5">
         ${v.map((x,i)=>`<div class="auth-cell aspect-square rounded-lg grid place-items-center font-mono text-[11px] font-semibold ${x<45?"bg-amber-200 text-amber-900 ring-1 ring-amber-400":x<70?"bg-accent-500/60 text-ink-900":"bg-route-tint text-route-700"}" style="animation-delay:${i*.025}s" title="Задание ${i+1}: ${x}% верно">${i+1}</div>`).join("")}
       </div>
-      <p class="mt-3 text-[13px] text-ink-700 leading-relaxed">У класса проседают задания <b>4, 8, 12 и 20</b>: на них стоит потратить следующее занятие.</p>
+      <p class="mt-3 text-[13px] text-ink-700 leading-relaxed">Класс теряет баллы в заданиях <b>4, 8, 12 и 20</b>: на них стоит потратить следующее занятие.</p>
     </div>`;}},
   {tab:"Родителям", html:()=>`
     <div class="auth-swap space-y-2.5 text-[13px]">
@@ -3692,7 +3692,7 @@ function renderAuth(){
   const steps=[
     ["Создайте класс","Добавьте в него учеников по кодам"],
     ["Вносите баллы за пробник","Вручную за минуту или сразу файлом из таблицы"],
-    ["Смотрите зоны роста","Приложение покажет, какие задания проседают у каждого ученика и у класса, и что повторить"]
+    ["Смотрите зоны роста","Приложение покажет, в каких заданиях теряют баллы каждый ученик и класс, и что повторить"]
   ];
 
   $("#screen-auth").innerHTML=`
@@ -3706,7 +3706,7 @@ function renderAuth(){
           <h1 class="relative mt-5 font-display font-extrabold text-[30px] sm:text-[42px] leading-[1.02] tracking-[-.035em]" style="text-wrap:balance">
             Результаты пробных ЕГЭ и ОГЭ под полным контролем
           </h1>
-          <p class="relative mt-3 text-[15px] leading-relaxed text-ink-900/70 max-w-md">Вносите баллы за пробник, а приложение само покажет, где проседает каждый ученик и весь класс.</p>
+          <p class="relative mt-3 text-[15px] leading-relaxed text-ink-900/70 max-w-md">Вносите баллы за пробник, а приложение само покажет, где теряют баллы каждый ученик и весь класс.</p>
 
           <div id="auth-demo" class="auth-tilt relative mt-7 rounded-[26px] bg-white shadow-lift p-4 sm:p-5" aria-label="Пример: как выглядят результаты">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -4897,14 +4897,14 @@ function renderGroup(){
       </div>
 
       <div class="bg-white rounded-2xl shadow-soft p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
-        <h2 class="font-display font-bold text-lg mb-4">Кто вырос, кто просел</h2>
+        <h2 class="font-display font-bold text-lg mb-4">Чей балл вырос, чей снизился</h2>
         ${g.movers.length?`
           <div class="space-y-2 mb-4">
             ${grew.map(m=>`<div class="flex items-center justify-between gap-3 text-sm"><span class="font-mono truncate">${escHtml(m.code)}</span>${trendMarkup(m.delta)}</div>`).join("")}
           </div>
           ${fell.length?`<div class="border-t border-gray-100 pt-3 space-y-2">
             ${fell.map(m=>`<div class="flex items-center justify-between gap-3 text-sm"><span class="font-mono truncate">${escHtml(m.code)}</span>${trendMarkup(m.delta)}</div>`).join("")}
-          </div>`:`<p class="text-sm text-ink-500 border-t border-gray-100 pt-3">Просевших нет, все держат или улучшают результат.</p>`}
+          </div>`:`<p class="text-sm text-ink-500 border-t border-gray-100 pt-3">Балл ни у кого не снизился, все держат или улучшают результат.</p>`}
           <p class="text-[11px] text-ink-500 mt-4">Сравнение последнего пробника с первым в статистике</p>`
         :`<p class="text-sm text-ink-500">Для сравнения нужен хотя бы второй пробник.</p>`}
       </div>
