@@ -100,6 +100,7 @@ with sync_playwright() as pw:
     assert name not in ev('JSON.stringify(__calls)')
     tip=p.locator('#global-tooltip')
     def check_name(target):
+        target.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
         target.hover()
         p.wait_for_selector('#global-tooltip.code-hint.is-visible')
         assert tip.text_content()==name and not tip.locator('b').count()

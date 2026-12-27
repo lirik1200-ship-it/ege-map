@@ -76,6 +76,8 @@ def manual(p, school):
         p.click('#screen-list details summary')
         p.locator('.note-input').first.fill('Подпись для проверки')
         p.click('#save-notes')
+        expect(p.locator('#notes-msg')).to_have_text('Сохранено в этом браузере')
+        p.click('#screen-list details summary')
         hint=p.locator('#screen-list [data-local-code]').first
         hint.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
         if p.viewport_size['width']==390:

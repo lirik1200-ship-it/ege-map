@@ -48,7 +48,8 @@
 </script>
 
 <style>
-  html{scroll-behavior:smooth}
+  /* При фокусе на коде страница должна остановиться до показа имени. */
+  html{scroll-behavior:auto}
   body{background:#F2F4F3}
   /* Шапка: предмет и экзамен в первом ряду только на широком экране, ниже 1280 px они во втором ряду вместе с меню */
   @media (max-width:1279.98px){#subject-switch,#exam-switch{display:none!important}}
@@ -4173,10 +4174,10 @@ function renderStudentList(){
           <div data-student-head="${escAttr(st.id)}" class="flex items-start justify-between gap-3 mb-4 cursor-pointer">
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-mono font-bold text-base leading-snug bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md">${localCode(st.code,note)}</span>
+                <span class="font-mono font-bold text-base leading-snug bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md" data-code-key="${escAttr(st.code)}">${localCode(st.code,note)}</span>
                 <span class="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-700 text-[11px] font-semibold whitespace-nowrap">${escHtml(g)}</span>
               </div>
-              <div class="text-xs text-ink-500 mt-1 truncate">${note?escHtml(note)+" · ":""}${c} ${plural(c,"пробник","пробника","пробников")}</div>
+              <div class="text-xs text-ink-500 mt-1 truncate"><span data-note-prefix="${escAttr(st.code)}">${note?escHtml(note)+" · ":""}</span>${c} ${plural(c,"пробник","пробника","пробников")}</div>
             </div>
             <div class="shrink-0">${s?trendMarkup(s.deltaSecondary):""}</div>
           </div>
@@ -4219,8 +4220,8 @@ function renderStudentList(){
         ${waiting.map(st=>`
           <div class="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-dashed border-gray-200 hover:border-brand-500 transition">
             <div class="min-w-0">
-              <div class="font-mono font-bold text-base leading-tight bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md inline-block">${localCode(st.code,book[st.code])}</div>
-              <div class="text-[11px] text-ink-500 mt-0.5 truncate">${escHtml(classKeyTitle(studentClassKey(st)))}${book[st.code]?" · "+escHtml(book[st.code]):""}</div>
+              <div class="font-mono font-bold text-base leading-tight bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md inline-block" data-code-key="${escAttr(st.code)}">${localCode(st.code,book[st.code])}</div>
+              <div class="text-[11px] text-ink-500 mt-0.5 truncate">${escHtml(classKeyTitle(studentClassKey(st)))}<span data-note-suffix="${escAttr(st.code)}">${book[st.code]?" · "+escHtml(book[st.code]):""}</span></div>
             </div>
             ${canEdit?`
             <div class="ml-auto flex items-center gap-1.5 shrink-0">
@@ -4274,7 +4275,7 @@ function renderStudentList(){
       <div class="grid gap-2 sm:grid-cols-2">
         ${state.students.map(st=>`
           <label class="flex items-center gap-3">
-            <span class="font-mono text-sm w-24 shrink-0">${localCode(st.code,book[st.code])}</span>
+            <span class="font-mono text-sm w-24 shrink-0" data-code-key="${escAttr(st.code)}">${localCode(st.code,book[st.code])}</span>
             <input type="text" data-note="${escAttr(st.code)}" value="${escAttr(book[st.code]||"")}" placeholder="подпись для себя"
               class="note-input flex-1 px-3 py-2 rounded-lg bg-paper border border-gray-200 text-sm focus:border-brand-500 outline-none transition">
           </label>`).join("")}
@@ -4404,12 +4405,19 @@ function renderStudentList(){
     });
     const ok=codebook.write(obj);
     if(ok){
-      const offset=saveNotes.getBoundingClientRect().top;
-      renderStudentList();
-      const saved=$("#save-notes");
-      saved.closest("details").open=true;
-      saved.focus({preventScroll:true});
-      window.scrollBy({top:saved.getBoundingClientRect().top-offset,behavior:"instant"});
+      const list=$("#screen-list");
+      list.querySelectorAll("[data-code-key]").forEach(el=>{
+        const key=el.dataset.codeKey;
+        el.innerHTML=localCode(key,obj[key]);
+      });
+      list.querySelectorAll("[data-note-prefix]").forEach(el=>{
+        const name=obj[el.dataset.notePrefix];
+        el.textContent=name?name+" · ":"";
+      });
+      list.querySelectorAll("[data-note-suffix]").forEach(el=>{
+        const name=obj[el.dataset.noteSuffix];
+        el.textContent=name?" · "+name:"";
+      });
     }
     const msg=$("#notes-msg");
     msg.className="text-xs "+(ok?"text-emerald-600":"text-rose-600");
@@ -7714,7 +7722,7 @@ if(window.matchMedia&&matchMedia("(hover: none)").matches){
 }
 window.addEventListener("scroll",()=>{
   // Прокрутка при переходе к коду с клавиатуры может завершиться после focusin.
-  if(codeAnchor?.isConnected && codeAnchor.matches(":hover,:focus-visible")){
+  if(codeAnchor?.isConnected && codeAnchor.matches(":hover,:focus")){
     const a=codeAnchor.getBoundingClientRect();
     if(a.bottom>0 && a.top<innerHeight && a.right>0 && a.left<innerWidth){
       positionCodeHint();
