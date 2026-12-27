@@ -88,7 +88,45 @@ with sync_playwright() as pw:
     ev('''()=>{applyExam('litoge');let student={code:"9Б-04",id:"demo",exam:"litoge",exams:[{key:"2026-01-03",fullLabel:"03.01.2026",label:"03.01",primary:26,secondary:4,scoreText:"4",scores:{},essay:{},chart:26}]};let f=forecast(student,[]);if(!forecastMarkup(f).includes('24–28')||!forecastMarkup(f).includes('3–4'))throw Error("litoge text");applyExam("ege")}''')
     ev(seed)
     ev('reloadData()')
-    ev("applyExamScope();route('screen-group')")
+    ev("applyExamScope();route('screen-list')")
+    # Расшифровка хранится в браузере учителя, в том числе для другого предмета.
+    ev("codebook.write({'9А-01':'Другая запись'})")
+    p.click('#screen-list details summary')
+    name='Тест <b>Анна</b>'
+    code=ev('state.students[0].code')
+    p.fill(f'[data-note="{code}"]',name)
+    p.click('#save-notes')
+    assert ev("codebook.read()['9А-01']")=='Другая запись'
+    assert name not in ev('JSON.stringify(__calls)')
+    tip=p.locator('#global-tooltip')
+    def check_name(target):
+        target.hover()
+        p.wait_for_selector('#global-tooltip.code-hint.is-visible')
+        assert tip.text_content()==name and not tip.locator('b').count()
+        assert target.get_attribute('aria-describedby')=='global-tooltip'
+        p.mouse.move(1,1)
+        assert not tip.text_content()
+        target.focus()
+        assert tip.text_content()==name
+        p.keyboard.press('Escape')
+        assert not tip.text_content()
+    check_name(p.locator('#screen-list [data-student-head] [data-local-code]'))
+    ev("route('screen-group')")
+    assert p.locator('#screen-group thead [data-local-code]').count()==1
+    check_name(p.locator('#screen-group thead [data-local-code]'))
+    ev("openStudent(state.students[0].id)")
+    check_name(p.locator('#screen-student h1 [data-local-code]'))
+    ev("renderDashboard(state.students[0],true)")
+    assert not p.locator('#screen-student [data-local-code]').count()
+    assert name not in p.inner_text('#screen-student')
+    ev("route('screen-list')")
+    p.click('#screen-list details summary')
+    p.fill(f'[data-note="{code}"]','')
+    p.click('#save-notes')
+    assert not p.locator('#screen-list [data-local-code]').count()
+    ev("route('screen-group')")
+    assert not p.locator('#screen-group [data-local-code]').count()
+    print('Local code hints, keyboard, removal and read-only views OK')
     btn=p.locator('tr.row-open button[aria-expanded]').first
     btn.press('Enter')
     assert btn.get_attribute('aria-expanded')=='true'

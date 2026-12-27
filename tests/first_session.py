@@ -73,6 +73,19 @@ def manual(p, school):
     check(p,'codes' if school else 'tutor')
     if not school:
         assert p.is_disabled('#add-students')
+        p.click('#screen-list details summary')
+        p.locator('.note-input').first.fill('Подпись для проверки')
+        p.click('#save-notes')
+        hint=p.locator('#screen-list [data-local-code]').first
+        hint.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+        if p.viewport_size['width']==390:
+            hint.tap()
+        else:
+            hint.hover()
+        expect(p.locator('#global-tooltip')).to_have_text('Подпись для проверки')
+        assert 'Подпись для проверки' not in str(events(p))
+        p.keyboard.press('Escape')
+        expect(p.locator('#global-tooltip')).to_be_empty()
     p.locator('.entry-for').first.click()
     assert p.input_value('#entry-student')
     check(p,'entry')
@@ -133,6 +146,7 @@ def journey(p,case):
         expect(p.locator('#demo-evidence')).to_be_in_viewport()
         expect(p.locator('#screen-list [href="?signup=1"]')).to_be_in_viewport()
         assert 'HiddenTest' not in p.inner_text('body')
+        expect(p.locator('#screen-list [data-local-code]')).to_have_count(0)
         p.click('[data-nav=screen-entry]:visible')
         assert not p.input_value('#screen-entry input[data-task="1"]')
         expect(p.locator('#entry-login')).to_be_in_viewport()

@@ -66,6 +66,9 @@
     background:#0C0C0A;color:#F9FAFB;box-shadow:0 12px 32px -8px rgba(12,12,10,.45);font-size:13px;line-height:1.5;
     pointer-events:none;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .12s ease,transform .12s ease}
   #global-tooltip.is-visible{opacity:1;visibility:visible;transform:translateY(0)}
+  [data-local-code]{cursor:help;border-radius:6px}
+  [data-local-code][aria-describedby="global-tooltip"]{background:#D7F205;color:#0C0C0A;box-shadow:0 0 0 3px #D7F205}
+  #global-tooltip.code-hint{max-width:min(320px,calc(100vw - 24px));overflow-wrap:anywhere;padding:8px 14px;border-radius:12px;color:#D7F205;font-weight:650;font-size:14px}
   #global-tooltip .tt-title{font-family:var(--f-ui),sans-serif;font-weight:700;font-size:13px;margin-bottom:4px;color:#fff}
   #global-tooltip .tt-rule{color:#C7CBD4}
   #global-tooltip .tt-num{font-family:var(--f-num),monospace;font-size:11px;color:#8E93A3;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;display:block}
@@ -1983,6 +1986,12 @@ const codebook = {
   read(){ try{ return JSON.parse(localStorage.getItem(CODEBOOK_KEY)||"{}"); }catch(e){ return {}; } },
   write(obj){ try{ localStorage.setItem(CODEBOOK_KEY,JSON.stringify(obj)); return true; }catch(e){ return false; } }
 };
+// В разметке подсказки оставляем только код. Подпись читаем при наведении.
+function localCode(code,note){
+  const text=escHtml(code);
+  if(!modeConfig().canEdit||typeof note!=="string"||!note.trim()) return text;
+  return `<span data-local-code="${escAttr(code)}" tabindex="0">${text}</span>`;
+}
 const consentStore = {
   read(){ try{ return JSON.parse(localStorage.getItem(CONSENT_KEY)||"null"); }catch(e){ return null; } },
   save(email){
@@ -2678,8 +2687,9 @@ function makeChart(id,config){
 }
 function destroyCharts(){ Object.values(state.charts).forEach(c=>c.destroy()); state.charts={}; }
 
-function setMode(mode){ state.mode = MODES[mode] ? mode : "boot"; renderChrome(); }
+function setMode(mode){ hideTooltip(); state.mode = MODES[mode] ? mode : "boot"; renderChrome(); }
 function showScreen(id){
+  hideTooltip();
   if(id==="screen-pricing") window.egeTrack?.("pricing_interest");
   if(id==="screen-import"&&state.mode==="teacher") window.egeTrack?.("import_open");
   state.screen = SCREENS.includes(id) ? id : "screen-loading";
@@ -4163,7 +4173,7 @@ function renderStudentList(){
           <div data-student-head="${escAttr(st.id)}" class="flex items-start justify-between gap-3 mb-4 cursor-pointer">
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-mono font-bold text-base leading-snug bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md">${escHtml(st.code)}</span>
+                <span class="font-mono font-bold text-base leading-snug bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md">${localCode(st.code,note)}</span>
                 <span class="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-700 text-[11px] font-semibold whitespace-nowrap">${escHtml(g)}</span>
               </div>
               <div class="text-xs text-ink-500 mt-1 truncate">${note?escHtml(note)+" · ":""}${c} ${plural(c,"пробник","пробника","пробников")}</div>
@@ -4209,7 +4219,7 @@ function renderStudentList(){
         ${waiting.map(st=>`
           <div class="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-dashed border-gray-200 hover:border-brand-500 transition">
             <div class="min-w-0">
-              <div class="font-mono font-bold text-base leading-tight bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md inline-block">${escHtml(st.code)}</div>
+              <div class="font-mono font-bold text-base leading-tight bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md inline-block">${localCode(st.code,book[st.code])}</div>
               <div class="text-[11px] text-ink-500 mt-0.5 truncate">${escHtml(classKeyTitle(studentClassKey(st)))}${book[st.code]?" · "+escHtml(book[st.code]):""}</div>
             </div>
             ${canEdit?`
@@ -4264,7 +4274,7 @@ function renderStudentList(){
       <div class="grid gap-2 sm:grid-cols-2">
         ${state.students.map(st=>`
           <label class="flex items-center gap-3">
-            <span class="font-mono text-sm w-24 shrink-0">${escHtml(st.code)}</span>
+            <span class="font-mono text-sm w-24 shrink-0">${localCode(st.code,book[st.code])}</span>
             <input type="text" data-note="${escAttr(st.code)}" value="${escAttr(book[st.code]||"")}" placeholder="подпись для себя"
               class="note-input flex-1 px-3 py-2 rounded-lg bg-paper border border-gray-200 text-sm focus:border-brand-500 outline-none transition">
           </label>`).join("")}
@@ -4386,12 +4396,21 @@ function renderStudentList(){
 
   const saveNotes=$("#save-notes");
   if(saveNotes) saveNotes.onclick=()=>{
-    const obj={};
+    // В форме только текущий предмет. Сохраняем расшифровки остальных.
+    const obj=codebook.read();
     $("#screen-list").querySelectorAll(".note-input").forEach(inp=>{
       const v=inp.value.trim();
-      if(v) obj[inp.dataset.note]=v;
+      if(v) obj[inp.dataset.note]=v; else delete obj[inp.dataset.note];
     });
     const ok=codebook.write(obj);
+    if(ok){
+      const offset=saveNotes.getBoundingClientRect().top;
+      renderStudentList();
+      const saved=$("#save-notes");
+      saved.closest("details").open=true;
+      saved.focus({preventScroll:true});
+      window.scrollBy({top:saved.getBoundingClientRect().top-offset,behavior:"instant"});
+    }
     const msg=$("#notes-msg");
     msg.className="text-xs "+(ok?"text-emerald-600":"text-rose-600");
     msg.textContent=ok?"Сохранено в этом браузере":"Браузер запретил локальное хранение";
@@ -4541,7 +4560,7 @@ function openStudentEditor(studentId){
   modal.className="fixed inset-0 z-[9998] bg-ink-900/40 backdrop-blur-sm flex items-center justify-center p-5";
   modal.innerHTML=`
     <div class="bg-white rounded-2xl shadow-lift max-w-sm w-full p-6">
-      <h2 class="font-display font-extrabold text-xl mb-1">Ученик <span class="font-mono text-lg bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md align-middle">${escHtml(st.code)}</span></h2>
+      <h2 class="font-display font-extrabold text-xl mb-1">Ученик <span class="font-mono text-lg bg-accent-500 text-ink-900 px-1.5 py-0.5 rounded-md align-middle">${localCode(st.code,codebook.read()[st.code])}</span></h2>
       <p class="text-sm text-ink-500 mb-5">${st.exams.length} ${plural(st.exams.length,"пробник","пробника","пробников")} · результаты сохранятся при любых изменениях</p>
 
       <label class="block mb-4">
@@ -4901,6 +4920,7 @@ function renderGroup(){
   const keys=allExamKeys(students);
   if(!keys.some(k=>k.key===state.groupExam)) state.groupExam="last";
   const g=groupReport(students,state.taskNumbers,state.groupExam);
+  const book=modeConfig().canEdit?codebook.read():{};
   const removable=modeConfig().canEdit&&classById(state.currentClass)&&state.groupExam!=="last"
     ? g.scoredEntries.filter(x=>x.exam.id&&x.exam.date) : [];
   const rows=[...g.rows].sort((a,b)=>state.groupSort==="rate"?a.rate-b.rate:a.task-b.task);
@@ -4988,10 +5008,10 @@ function renderGroup(){
         <h2 class="font-display font-bold text-lg mb-4">Чей балл вырос, чей снизился</h2>
         ${g.movers.length?`
           <div class="space-y-2 mb-4">
-            ${grew.map(m=>`<div class="flex items-center justify-between gap-3 text-sm"><span class="font-mono truncate">${escHtml(m.code)}</span>${trendMarkup(m.delta)}</div>`).join("")}
+            ${grew.map(m=>`<div class="flex items-center justify-between gap-3 text-sm"><span class="font-mono truncate">${localCode(m.code,book[m.code])}</span>${trendMarkup(m.delta)}</div>`).join("")}
           </div>
           ${fell.length?`<div class="border-t border-gray-100 pt-3 space-y-2">
-            ${fell.map(m=>`<div class="flex items-center justify-between gap-3 text-sm"><span class="font-mono truncate">${escHtml(m.code)}</span>${trendMarkup(m.delta)}</div>`).join("")}
+            ${fell.map(m=>`<div class="flex items-center justify-between gap-3 text-sm"><span class="font-mono truncate">${localCode(m.code,book[m.code])}</span>${trendMarkup(m.delta)}</div>`).join("")}
           </div>`:`<p class="text-sm text-ink-500 border-t border-gray-100 pt-3">Балл ни у кого не снизился, все держат или улучшают результат.</p>`}
           <p class="text-[11px] text-ink-500 mt-4">Сравнение последнего пробника с первым в статистике</p>`
         :`<p class="text-sm text-ink-500">Для сравнения нужен хотя бы второй пробник.</p>`}
@@ -5055,8 +5075,8 @@ function renderGroup(){
             <tr>
               <th class="sticky left-0 z-30 bg-white px-4 py-2 text-left text-[11px] font-semibold text-ink-500">Задание</th>
               <th class="px-3 py-2 text-right text-[11px] font-semibold text-ink-500">Класс</th>
-              ${g.entries.map(x=>`<th class="px-1.5 py-2 text-center text-[11px] font-mono font-semibold text-ink-500 whitespace-nowrap">${escHtml(x.student.code)}</th>`).join("")}
-              ${noExamStudents.map(s=>`<th class="px-1.5 py-2 text-center text-[11px] font-mono font-semibold text-ink-300 whitespace-nowrap bg-paper" title="Нет ни одного пробника — не влияет на статистику класса">${escHtml(s.code)}</th>`).join("")}
+              ${g.entries.map(x=>`<th class="px-1.5 py-2 text-center text-[11px] font-mono font-semibold text-ink-500 whitespace-nowrap">${localCode(x.student.code,book[x.student.code])}</th>`).join("")}
+              ${noExamStudents.map(s=>`<th class="px-1.5 py-2 text-center text-[11px] font-mono font-semibold text-ink-300 whitespace-nowrap bg-paper" ${book[s.code]?"":'title="Нет ни одного пробника — не влияет на статистику класса"'}>${localCode(s.code,book[s.code])}</th>`).join("")}
             </tr>
           </thead>
           <tbody>
@@ -5452,7 +5472,7 @@ function renderDashboard(student,readOnly,demo){
 
     <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
-        <h1 class="font-display font-extrabold text-3xl tracking-tight font-mono bg-accent-500 text-ink-900 inline-block px-2.5 py-0.5 rounded-lg align-middle">${escHtml(student.code)}</h1>
+        <h1 class="font-display font-extrabold text-3xl tracking-tight font-mono bg-accent-500 text-ink-900 inline-block px-2.5 py-0.5 rounded-lg align-middle">${localCode(student.code,note)}</h1>
         ${readOnly&&!demo?`<p class="text-sm text-ink-500 mt-1">${escHtml(EXAMS[state.exam].fullName)}</p>`:(!demo&&note?`<p class="text-sm text-ink-500 mt-1">${escHtml(note)}</p>`:"")}
       </div>
       <div class="flex gap-2">
@@ -6735,8 +6755,8 @@ function renderEntry(preselectId){
       await reloadData();
       const st=state.students.find(x=>x.id===studentId);
       const ex=st?st.exams.find(x=>x.key===date):null;
-      const what=!ex ? "" : ex.isSet ? ` — ${escHtml(st.code)}, ${escHtml(ex.fullLabel)}, ${ex.primary} из ${ex.setMax} баллов`
-        : ` — ${escHtml(st.code)}, ${escHtml(ex.fullLabel)}, ${ex.primary} ${plural(ex.primary,"первичный балл","первичных балла","первичных баллов")}, ${escHtml(SCORE_WORD)} ${escHtml(ex.scoreText)}`;
+      const what=!ex ? "" : ex.isSet ? ` — ${localCode(st.code,book[st.code])}, ${escHtml(ex.fullLabel)}, ${ex.primary} из ${ex.setMax} баллов`
+        : ` — ${localCode(st.code,book[st.code])}, ${escHtml(ex.fullLabel)}, ${ex.primary} ${plural(ex.primary,"первичный балл","первичных балла","первичных баллов")}, ${escHtml(SCORE_WORD)} ${escHtml(ex.scoreText)}`;
       msg.innerHTML=`<div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 leading-relaxed">
         ${firstSave&&!hintsOff?"<b>Шаг 4 из 4. Откройте разбор.</b><br>":""}<b>Сохранено</b>${what}.
         ${st?`<button type="button" id="entry-open-student" class="mt-3 w-full min-h-[46px] px-4 py-2.5 rounded-full bg-ink-900 hover:bg-black text-white text-sm font-bold transition">Открыть разбор ${escHtml(st.code)} →</button>
@@ -7459,6 +7479,7 @@ function importScoreChips(r){
     ${r.issues&&r.issues.length?`<ul class="mt-2 text-xs text-rose-700 list-disc pl-5">${r.issues.map(x=>`<li>${escHtml(x)}</li>`).join("")}</ul>`:""}`;
 }
 function renderImportPreview(parsed,fileName){
+  const book=modeConfig().canEdit?codebook.read():{};
   const rows=parsed.rows;
   const bad=rows.filter(r=>r.issues.length);
   const good=rows.filter(r=>!r.issues.length);
@@ -7516,7 +7537,7 @@ function renderImportPreview(parsed,fileName){
               return `
               <tr class="${err?"bg-rose-50/40":""}">
                 <td class="px-4 py-1.5 font-mono text-xs tnum text-ink-500">${r.line}</td>
-                <td class="px-3 py-1.5 font-mono text-xs">${escHtml(r.code)}</td>
+                <td class="px-3 py-1.5 font-mono text-xs">${localCode(r.code,book[r.code])}</td>
                 <td class="px-3 py-1.5 text-xs text-ink-500">${escHtml(r.groupLabel||GROUP_NONE)}</td>
                 <td class="px-3 py-1.5 font-mono text-xs tnum">${r.date?escHtml(formatDate(parseDate(r.date),true)):"—"}</td>
                 <td class="px-3 py-1.5 text-right font-mono text-xs tnum">${err?"—":r.primary}</td>
@@ -7612,10 +7633,42 @@ function renderImportPreview(parsed,fileName){
    ========================================================================= */
 const tooltipEl=document.getElementById("global-tooltip");
 const TOOLTIP_GAP=14;
+let codeAnchor=null;
+function showCodeHint(event){
+  const el=event.target.closest?.("[data-local-code]");
+  if(!el||!modeConfig().canEdit) return;
+  const note=codebook.read()?.[el.dataset.localCode];
+  hideTooltip();
+  if(typeof note!=="string"||!note.trim()) return;
+  codeAnchor=el;
+  tooltipEl.textContent=note.trim();
+  tooltipEl.classList.add("code-hint","is-visible");
+  tooltipEl.setAttribute("aria-hidden","false");
+  el.setAttribute("aria-describedby",tooltipEl.id);
+  positionCodeHint();
+}
+function positionCodeHint(){
+  const a=codeAnchor.getBoundingClientRect(), t=tooltipEl.getBoundingClientRect();
+  const x=a.left+(a.width-t.width)/2, y=a.top-t.height-10;
+  tooltipEl.style.left=Math.max(8,Math.min(x,innerWidth-t.width-8))+"px";
+  tooltipEl.style.top=Math.max(8,y>=8?y:Math.min(a.bottom+10,innerHeight-t.height-8))+"px";
+}
+for(const type of ["pointerover","focusin"]) document.addEventListener(type,showCodeHint);
+for(const type of ["pointerout","focusout"]) document.addEventListener(type,e=>{
+  // После касания pointerout приходит сразу при отпускании пальца.
+  if(e.type==="pointerout"&&e.pointerType==="touch") return;
+  if(e.target===codeAnchor) hideTooltip();
+});
+document.addEventListener("pointerdown",e=>{
+  if(codeAnchor&&e.target!==codeAnchor) hideTooltip();
+});
+window.addEventListener("blur",hideTooltip);
+window.addEventListener("storage",e=>{ if(codeAnchor&&(!e.key||e.key===CODEBOOK_KEY)) hideTooltip(); });
 function showTooltip(event){
   const el=event.currentTarget;
   const title=el.dataset.title, rule=el.dataset.rule, label=el.dataset.label||"";
   if(!title&&!rule) return;
+  if(codeAnchor) hideTooltip();
   tooltipEl.innerHTML=
     (label?`<span class="tt-num">${escHtml(label)}</span>`:"")+
     (title?`<div class="tt-title">${escHtml(title)}</div>`:"")+
@@ -7634,6 +7687,12 @@ function positionTooltip(el){
   tooltipEl.style.top=Math.round(top)+"px";
 }
 function hideTooltip(){
+  if(codeAnchor){
+    codeAnchor.removeAttribute("aria-describedby");
+    codeAnchor=null;
+    tooltipEl.classList.remove("code-hint");
+    tooltipEl.textContent="";
+  }
   tooltipEl.classList.remove("is-visible");
   tooltipEl.setAttribute("aria-hidden","true");
 }
@@ -7653,7 +7712,17 @@ if(window.matchMedia&&matchMedia("(hover: none)").matches){
   new MutationObserver(()=>{ clearTimeout(ttTimer); if(tooltipEl.classList.contains("is-visible")) ttTimer=setTimeout(hideTooltip,3500); })
     .observe(tooltipEl,{attributes:true,attributeFilter:["class"]});
 }
-window.addEventListener("scroll",hideTooltip,true);
+window.addEventListener("scroll",()=>{
+  // Прокрутка при переходе к коду с клавиатуры может завершиться после focusin.
+  if(codeAnchor?.isConnected && codeAnchor.matches(":hover,:focus-visible")){
+    const a=codeAnchor.getBoundingClientRect();
+    if(a.bottom>0 && a.top<innerHeight && a.right>0 && a.left<innerWidth){
+      positionCodeHint();
+      return;
+    }
+  }
+  hideTooltip();
+},true);
 window.addEventListener("resize",hideTooltip);
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){
