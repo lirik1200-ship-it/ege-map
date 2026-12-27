@@ -107,6 +107,8 @@
   .help-action:hover{background:#00FDFF;transform:translateY(-1px)}
   .help-action:active{transform:translateY(0)}
   @keyframes help-pulse{0%,100%{box-shadow:0 0 0 0 rgba(215,242,5,.6)}50%{box-shadow:0 0 0 8px rgba(215,242,5,0)}}
+  button.tip-sm{display:inline-grid!important;place-items:center;flex:none;width:32px!important;height:32px!important;min-height:0!important;padding:0!important;border-radius:999px!important;background:#fff;border:2px solid #00C9CC!important;color:#0C0C0A;font-size:15px!important;font-weight:700;line-height:1;letter-spacing:0;vertical-align:middle;transition:background .2s}
+  button.tip-sm:hover{background:#D7F205}
   .help-spotlight{animation:help-pulse .9s ease-out 3;position:relative;z-index:5;border-radius:inherit}
 
   .entry-input.cell-filled{border-color:#00A9B0;background:#E4FDFE}
@@ -2948,6 +2950,7 @@ async function boot(){
     await reloadData();
     renderChrome(); renderStudentList(); showScreen("screen-list");
     window.scrollTo({top:0,behavior:"instant"});
+    showUpdates(session.user.id);
     checkReturnFromPayment();
     resumeBuyFromLanding();
   }catch(err){ fail(err && err.message ? err.message : String(err)); }
@@ -3049,7 +3052,7 @@ const FAQ=[
   {q:"Лимит тарифа считается по каждому классу или по всем сразу?",
    a:"По всем сразу. На базовом тарифе доступно три ученика во всех классах вместе, а не три в каждом."},
   {q:"Можно ли загрузить результаты таблицей?",
-   a:"Да. На экране «Ввести пробник» нажмите «Импорт из таблицы». Там же можно скачать готовый шаблон Excel: внутри есть инструкция, а баллы вписываются на вкладке «Баллы». Заполненный файл загружается как есть. Перед сохранением в приложении вы увидите, какие строки приняты, а где есть ошибки."},
+   a:"Да. На экране «Ввести пробник» нажмите «Импорт из таблицы». Там же можно скачать готовый шаблон Excel: выберите предмет, и в файле будет один лист с его заданиями. Заполненный файл загружается как есть. Перед сохранением в приложении вы увидите, какие строки приняты, а где есть ошибки."},
   {q:"Как сохранить файл для импорта, чтобы не было ошибок?",
    a:"Ничего настраивать не нужно: приложение само разберётся с кодировкой и разделителями. Достаточно скачать наш шаблон Excel, внести данные и загрузить файл обратно. CSV тоже подойдёт."},
   {q:"Приложение работает с телефона?",
@@ -3488,6 +3491,33 @@ function helpJumpTo(screenId,sel){
     setTimeout(()=>el.classList.remove("help-spotlight"),2700);
   }));
 }
+function updatesMarkup(dismissible=false){
+  return `
+    <section class="rounded-2xl bg-white shadow-soft p-5 sm:p-6 mb-5" data-updates>
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <h2 class="font-display font-bold text-lg">Что нового</h2>
+        ${dismissible?`<button type="button" class="rounded-full bg-accent-500 hover:bg-accent-600 px-4 py-2 text-sm font-bold" data-dismiss>Понятно</button>`:""}
+      </div>
+      <ul class="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm text-ink-500 leading-relaxed">
+        <li><b class="text-ink-900">Исправление баллов.</b> В карточке ученика откройте «Историю баллов» и нажмите на карандаш рядом с датой.</li>
+        <li><b class="text-ink-900">Быстрый ввод.</b> Нажмите ←, чтобы вернуться к предыдущему заданию. Новая цифра заменит выделенный балл.</li>
+        <li><b class="text-ink-900">Выгрузка в Excel.</b> В разделе «Класс» скачайте результаты за одну дату или сразу за все.</li>
+        <li><b class="text-ink-900">Удаление пробника.</b> Удалите работу у одного ученика в истории баллов или у всего класса за выбранную дату.</li>
+      </ul>
+    </section>`;
+}
+function showUpdates(userId){
+  const key="ege-map:updates:score-edit-v1:"+userId;
+  try{ if(localStorage.getItem(key)) return; }catch{}
+  // Новому учителю сравнивать не с чем: карточка только сдвинула бы кнопку «Создать класс» за край экрана
+  if(!state.allStudents.length){ try{ localStorage.setItem(key,"1"); }catch{} return; }
+  const list=$("#screen-list");
+  list.insertAdjacentHTML("afterbegin",updatesMarkup(true));
+  const card=list.querySelector("[data-updates]");
+  card.querySelector("[data-dismiss]").onclick=()=>card.remove();
+  try{ localStorage.setItem(key,"1"); }catch{}
+}
+
 function renderHelp(){
   const canEdit=modeConfig().canEdit;
   const trackable=HELP_STEPS.filter(s=>s.done);
@@ -3500,6 +3530,7 @@ function renderHelp(){
         <h1 class="font-display font-extrabold text-2xl tracking-tight">Инструкция</h1>
         ${canEdit&&trackable.length?`<span class="text-xs font-mono tnum text-ink-500 shrink-0">${doneCount} / ${trackable.length} готово</span>`:""}
       </div>
+      ${canEdit?updatesMarkup():""}
       <p class="text-sm text-ink-500 mb-3">В этом разделе представлен порядок работы с личным кабинетом. Нажмите на шаг, чтобы раскрыть инструкцию, а на голубую кнопку внутри, – чтобы сразу перейти к нужной кнопке в приложении, после перехода оно будет подсвечено синим.</p>
       ${canEdit&&trackable.length?`
       <div class="h-1.5 rounded-full bg-paper overflow-hidden mb-6">
@@ -3615,6 +3646,80 @@ document.addEventListener("click",e=>{
   else if(e.target.closest("[data-calc-close]")) closeCalc();
 });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeCalc(); });
+
+// Короткие видеоподсказки: кнопка «?» рядом с неочевидным местом открывает окно с роликом.
+// Ролик загружается только после нажатия. Новая подсказка = запись здесь + tipButton(id) на экране.
+const TIPS={
+  importExcel:{title:"Как загрузить пробники из Excel", file:"tip-01-import-excel", seconds:26,
+    text:"Скачайте шаблон своего предмета, впишите баллы и перетащите файл в окно. Строки с ошибками исправьте до импорта: приложение их пропустит."},
+  blanks:{title:"Что делать с пустыми клетками", file:"tip-02-blanks",
+    text:"Приложение спросит о пустых клетках при сохранении. От ответа зависит, получит ли работа тестовый балл."},
+  kinds:{title:"Полный вариант или набор заданий", file:"tip-03-kinds",
+    text:"Тестовый балл и прогноз считаются только по полному варианту. Баллы набора попадают в разбор по заданиям."},
+  codes:{title:"Где хранится расшифровка кодов", file:"tip-04-codes",
+    text:"Подписи хранятся только в этом браузере. Чтобы перенести их на другой компьютер, сохраните файл в «Кабинете» и загрузите его там."},
+  locks:{title:"Почему клетка стала серой", file:"tip-05-locks",
+    text:"Так работают правила оценивания: ноль за один критерий обнуляет зависимые. Измените балл, и клетки откроются."},
+  remove:{title:"Как удалить пробник", file:"tip-06-remove",
+    text:"У одного ученика работа удаляется в истории баллов, у всего класса в разделе «Класс». Вернуть удалённые баллы нельзя."},
+  share:{title:"Как отправить ученику ссылку", file:"tip-07-share",
+    text:"Кабинет открывается без пароля и показывает только этого ученика. Отправляйте ссылку лично ему или родителям."},
+  comment:{title:"Кто увидит комментарий", file:"tip-08-comment",
+    text:"Комментарий увидит ученик в своём кабинете и в уведомлении. Имя и контакты в нём не указывайте."},
+  zones:{title:"Как читать зоны роста класса", file:"tip-09-zones",
+    text:"В списке стоят задания, на которых класс теряет больше всего баллов. Кнопка «Скопировать» сохранит их вместе с темами для повторения."},
+  excel:{title:"Как выгрузить класс в Excel", file:"tip-10-excel",
+    text:"В файле будут баллы по заданиям и средние по классу. Имена из расшифровки добавляются только на вашем устройстве."},
+  chart:{title:"Что значит пунктир на графике", file:"tip-11-chart",
+    text:"Пунктир показывает прогноз по полным пробникам, следующий результат может отличаться. В ОГЭ и базовой математике пунктиром отмечены ещё и границы отметок."},
+  files:{title:"PDF или HTML: какой отчёт выбрать", file:"tip-12-files",
+    text:"Содержание одинаковое, различается только способ открыть файл."}
+};
+const tipSeenKey=id=>"ege-map:tip:"+id;
+function tipSeen(id){ try{ return Boolean(localStorage.getItem(tipSeenKey(id))); }catch{ return true; } }
+function markTipSeen(id){ try{ localStorage.setItem(tipSeenKey(id),"1"); }catch{} document.querySelectorAll(`[data-tip-hint="${id}"]`).forEach(el=>el.remove()); }
+function tipButton(id,small){
+  return `<button type="button" data-tip="${id}" aria-haspopup="dialog" aria-label="Видео: ${escAttr(TIPS[id].title.toLowerCase().replace("excel","Excel"))}" class="${small?"tip-sm":"shrink-0 w-10 h-10 grid place-items-center rounded-full bg-white hover:bg-accent-500 text-ink-900 text-lg font-bold leading-none transition"}">?</button>`;
+}
+// Строка-приглашение: показывается, пока учитель не посмотрел ролик или не закрыл её
+function tipHint(id){
+  if(tipSeen(id)) return "";
+  return `<div data-tip-hint="${id}" class="flex items-center justify-between gap-3 bg-white rounded-2xl shadow-soft pl-5 pr-2 py-2 mb-4 text-sm">
+    <button type="button" data-tip="${id}" aria-haspopup="dialog" class="min-h-[40px] text-left font-semibold underline underline-offset-4 hover:text-brand-600 transition">Показать, как это работает? Видео на ${TIPS[id].seconds} ${plural(TIPS[id].seconds,"секунду","секунды","секунд")}</button>
+    <button type="button" data-tip-dismiss="${id}" aria-label="Скрыть подсказку" class="shrink-0 w-10 h-10 grid place-items-center rounded-full text-xl text-ink-500 hover:bg-gray-100 transition">×</button>
+  </div>`;
+}
+function openTip(id){
+  const tip=TIPS[id]; if(!tip) return;
+  const back=document.activeElement, calm=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const modal=document.createElement("div");
+  modal.className="fixed inset-0 z-[9998] bg-ink-900/40 backdrop-blur-sm flex items-center justify-center p-4";
+  modal.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="tip-title" class="bg-white rounded-[28px] shadow-lift w-full max-h-full overflow-y-auto p-4 sm:p-5" style="max-width:clamp(300px,calc(100vh - 330px),480px)">
+    <div class="flex items-center justify-between gap-3 mb-3">
+      <h2 id="tip-title" class="font-display font-bold text-lg leading-tight">${escHtml(tip.title)}</h2>
+      <button type="button" data-tip-close aria-label="Закрыть" class="shrink-0 w-10 h-10 grid place-items-center rounded-full bg-gray-100 hover:bg-accent-500 text-xl transition">×</button>
+    </div>
+    <video ${calm?"":"autoplay"} muted loop playsinline controls poster="./video/${tip.file}.jpg" class="block w-full aspect-square rounded-2xl bg-paper" aria-label="${escAttr(tip.title)}. Ролик без звука, шаги подписаны на экране"><source src="./video/${tip.file}.mp4" type="video/mp4"></video>
+    <p class="text-sm text-ink-700 leading-relaxed mt-3">${escHtml(tip.text)}</p>
+    <button type="button" data-tip-help class="mt-2 min-h-[40px] text-sm font-semibold underline underline-offset-4 hover:text-brand-600 transition">Открыть всю инструкцию</button>
+  </div>`;
+  const close=()=>{ modal.remove(); (back?.isConnected?back:document.querySelector(`[data-tip="${id}"]`))?.focus(); };
+  modal.onclick=e=>{
+    if(e.target===modal||e.target.closest("[data-tip-close]")) close();
+    else if(e.target.closest("[data-tip-help]")){ document.querySelectorAll(".z-\\[9998\\]").forEach(m=>m.remove()); route("screen-help"); }
+  };
+  modal.onkeydown=e=>{ if(e.key==="Escape"){ e.stopPropagation(); close(); } };
+  document.body.appendChild(modal);
+  // muted из разметки, вставленной через innerHTML, Safari не учитывает: без этого автозапуск не сработает
+  const video=modal.querySelector("video"); video.muted=true; if(!calm) video.play()?.catch(()=>{});
+  modal.querySelector("[data-tip-close]").focus();
+  markTipSeen(id);
+}
+document.addEventListener("click",e=>{
+  const open=e.target.closest("[data-tip]"), hide=e.target.closest("[data-tip-dismiss]");
+  if(open){ if(open.closest("summary")) e.preventDefault(); openTip(open.dataset.tip); } // «?» в заголовке не раскрывает блок
+  else if(hide) markTipSeen(hide.dataset.tipDismiss);
+});
 let authMode="login";
 let authStage=null;
 let authEmail="";
@@ -4129,6 +4234,7 @@ function renderStudentList(){
     return;
   }
 
+  let shareTip=0;   // «?» о ссылке ученику стоит только в первой карточке
   $("#screen-list").innerHTML=`
     ${demoActions()}
     <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-5">
@@ -4202,7 +4308,7 @@ function renderStudentList(){
               </select>
             </label>
             <button data-settings="${escAttr(st.id)}" class="student-settings min-h-[36px] px-3 py-1 rounded-lg bg-paper hover:bg-brand-50 hover:text-brand-600 text-xs font-semibold transition">Изменить код</button>
-            ${st.shareToken?`<button data-share="${escAttr(st.shareToken)}" class="share-btn min-h-[36px] text-xs font-semibold text-route-700 border border-route-500 rounded-full px-3 py-1 transition hover:bg-route-tint">Ссылка ученику</button>`:""}
+            ${st.shareToken?`<button data-share="${escAttr(st.shareToken)}" class="share-btn min-h-[36px] text-xs font-semibold text-route-700 border border-route-500 rounded-full px-3 py-1 transition hover:bg-route-tint">Ссылка ученику</button>${shareTip++?"":tipButton("share",1)}`:""}
             <button data-drop="${escAttr(st.id)}" class="drop-student ml-auto w-9 h-9 rounded-lg text-rose-400 hover:text-white hover:bg-rose-500 transition grid place-items-center text-sm font-bold" title="Удалить ученика">×</button>
           </div>`:""}
         </div>`;}).join("")}
@@ -4268,7 +4374,7 @@ function renderStudentList(){
 
     ${canEdit&&state.students.length?`
     <details class="bg-white rounded-2xl shadow-soft p-5 sm:p-6">
-      <summary class="cursor-pointer font-display font-bold text-lg">Расшифровка кодов</summary>
+      <summary class="cursor-pointer font-display font-bold text-lg">Расшифровка кодов <span class="ml-1">${tipButton("codes",1)}</span></summary>
       <p class="text-xs text-ink-500 mt-2 mb-4 leading-relaxed">
         Подписи хранятся только в этом браузере и на сервер не отправляются. На другом устройстве их не будет.
       </p>
@@ -4952,7 +5058,7 @@ function renderGroup(){
           </select>
         </label>
         ${removable.length?`<button id="remove-class-exam" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 text-sm font-semibold transition whitespace-nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M10 10v7m4-7v7"/></svg>Удалить пробник</button>`:""}
-        <button id="xl-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-gray-200 text-sm font-bold hover:bg-brand-50"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Скачать Excel</button>
+        <button id="xl-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-gray-200 text-sm font-bold hover:bg-brand-50"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Скачать Excel</button>${tipButton("excel",1)}
         <button id="group-report-btn" class="px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition whitespace-nowrap">Отчёт по классу</button>
       </div>
     </div>
@@ -4991,7 +5097,7 @@ function renderGroup(){
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 mb-6">
       <div class="bg-white rounded-2xl shadow-soft p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
         <div class="flex items-baseline justify-between gap-3 mb-4">
-          <h2 class="font-display font-bold text-lg">Зоны роста класса</h2>
+          <div class="flex items-center gap-2"><h2 class="font-display font-bold text-lg">Зоны роста класса</h2>${tipButton("zones",1)}</div>
           <button id="copy-plan" class="text-xs font-semibold text-brand-600 hover:text-brand-700">Скопировать</button>
         </div>
         <div class="space-y-3">
@@ -5504,7 +5610,7 @@ function renderDashboard(student,readOnly,demo){
       Ниже разобраны отдельные задания. Итоговый балл, прогноз, график и отчёт появятся после первого полного варианта.
     </div>`}
     ${fc?forecastMarkup(fc):""}
-    ${fc?scoreChartMarkup(fc):""}
+    ${fc?scoreChartMarkup(fc,readOnly):""}
 
     <div class="mb-6">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
@@ -5526,6 +5632,14 @@ function renderDashboard(student,readOnly,demo){
   if(s) $("#report-btn").onclick=()=>openReport(student,s,fc,weakest,essay);
 
   if(canEdit&&!readOnly){
+    $("#screen-student").querySelectorAll("[data-edit-exam]").forEach(btn=>{
+      btn.onclick=()=>{
+        destroyCharts();
+        renderEntry(student.id,student.exams[btn.dataset.editExam]);
+        showScreen("screen-entry");
+        window.scrollTo({top:0,behavior:"instant"});
+      };
+    });
     $("#screen-student").querySelectorAll("[data-remove-exam]").forEach(btn=>{
       btn.onclick=()=>confirmExamRemoval(student,student.exams[btn.dataset.removeExam],btn);
     });
@@ -5619,14 +5733,14 @@ function forecastMarkup(fc){
   </div>`;
 }
 
-function scoreChartMarkup(fc){
+function scoreChartMarkup(fc,readOnly){
   const P=EXAMS[state.exam];
   const isMark=P.scale===null; // ОГЭ и математика: шкала — отметка, не тестовый балл
   return `
   <div class="bg-white rounded-2xl shadow-soft p-5 sm:p-6 mb-6">
     <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
       <div>
-        <h2 class="font-display font-bold text-lg">Динамика ${isMark?"первичного балла":"тестового балла"}</h2>
+        <div class="flex items-center gap-2"><h2 class="font-display font-bold text-lg">Динамика ${isMark?"первичного балла":"тестового балла"}</h2>${readOnly?"":tipButton("chart",1)}</div>
         <p class="text-xs text-ink-500 mt-1">Каждая точка — написанный пробник, последний маркер — ориентир по пробникам${isMark?". Пунктиры показывают границы отметок «3», «4» и «5»":""}</p>
       </div>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-ink-500">
@@ -5835,7 +5949,7 @@ function historyMarkup(student,report,readOnly,classKey){
   <div id="student-history" class="bg-white rounded-2xl shadow-soft overflow-hidden scroll-mt-24">
     <div class="p-5 sm:p-6 pb-4 flex flex-wrap items-baseline justify-between gap-3">
       <div>
-        <h2 class="font-display font-bold text-lg">История баллов</h2>
+        <div class="flex items-center gap-2"><h2 class="font-display font-bold text-lg">История баллов</h2>${allowDelete?tipButton("remove",1):""}</div>
         <p class="text-xs text-ink-500 mt-1">Наведите или нажмите на номер задания, чтобы увидеть, что повторить${readOnly?"":", а на процент — сравнение с классом"}</p>
       </div>
       <div class="flex items-center gap-3 text-[11px] text-ink-500">
@@ -5852,6 +5966,7 @@ function historyMarkup(student,report,readOnly,classKey){
             <th class="sticky left-0 z-30 bg-white px-4 py-2 text-left text-[11px] font-semibold text-ink-500">Задание</th>
             <th class="px-3 py-2 text-right text-[11px] font-semibold text-ink-500">Успех</th>
             ${exams.map((e,i)=>`<th class="px-1.5 py-2 text-center text-[11px] font-semibold text-ink-500 whitespace-nowrap">${escHtml(e.label)}${setTag(e)}
+              ${allowDelete&&e.id&&e.date?`<button type="button" data-edit-exam="${i}" title="Изменить баллы за ${escAttr(e.fullLabel)}" aria-label="Изменить баллы за ${escAttr(e.fullLabel)}" class="inline-flex items-center justify-center align-middle ml-1 w-8 h-8 rounded-full bg-brand-50 text-ink-900 hover:bg-brand-100 transition"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16.5 3.5a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg></button>`:""}
               ${allowDelete&&!e.isSet&&e.date?`<button type="button" data-remove-exam="${i}" title="Удалить пробник от ${escAttr(e.fullLabel)}" aria-label="Удалить пробник от ${escAttr(e.fullLabel)}" class="inline-flex items-center justify-center align-middle ml-0.5 w-7 h-7 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 2 1h8q2 0 2-1l1-14M10 10v7m4-7v7"/></svg></button>`:""}
             </th>`).join("")}
           </tr>
@@ -6402,7 +6517,7 @@ function openReport(student,s,fc,weakest,essay){
       <textarea id="report-text" readonly class="w-full h-52 text-[13px] leading-relaxed bg-paper rounded-xl p-4 border border-gray-200 resize-none">${escHtml(text)}</textarea>
       <div class="flex flex-wrap gap-2 mt-4">
         <button id="dl-pdf" class="px-4 py-2 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition disabled:opacity-50">Скачать PDF</button>
-        <button id="dl-html" class="px-4 py-2 rounded-full bg-route-500 hover:bg-route-600 text-ink-900 text-sm font-bold transition">Скачать HTML</button>
+        <button id="dl-html" class="px-4 py-2 rounded-full bg-route-500 hover:bg-route-600 text-ink-900 text-sm font-bold transition">Скачать HTML</button>${tipButton("files",1)}
         <button id="copy-report" class="px-4 py-2 rounded-xl bg-white border border-gray-200 hover:border-brand-500 text-sm font-semibold transition">Скопировать</button>
         <button id="close-report" class="ml-auto px-4 py-2 rounded-xl text-ink-500 hover:text-ink-900 text-sm font-semibold transition">Закрыть</button>
       </div>
@@ -6441,7 +6556,16 @@ function openReport(student,s,fc,weakest,essay){
 /* =========================================================================
    19. ВВОД ПРОБНИКА
    ========================================================================= */
-function renderEntry(preselectId){
+function renderEntry(preselectId,editing=null){
+  const editExamType=state.exam;
+  const returnToHistory=()=>{
+    openStudent(preselectId);
+    const history=$("#student-history");
+    const index=state.currentStudent?.exams.findIndex(ex=>ex.id===editing.id);
+    const pencil=history?.querySelector(`[data-edit-exam="${index}"]`);
+    pencil?.focus({preventScroll:true});
+    (pencil||history)?.scrollIntoView({block:"center",inline:"nearest"});
+  };
   const today=isoDate(new Date());
   const taskFields=directTasks();
   const canEdit=modeConfig().canEdit;
@@ -6450,9 +6574,9 @@ function renderEntry(preselectId){
   $("#screen-entry").innerHTML=`
     <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
-        <h1 class="font-display font-extrabold text-2xl tracking-tight">Ввести пробник</h1>
+        <h1 class="font-display font-extrabold text-2xl tracking-tight">${editing?"Изменить баллы":"Ввести пробник"}</h1>
       </div>
-      ${canEdit?`<button id="to-import" class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 hover:border-brand-500 text-sm font-semibold transition whitespace-nowrap">Импорт из таблицы</button>`:`
+      ${canEdit&&!editing?`<button id="to-import" class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 hover:border-brand-500 text-sm font-semibold transition whitespace-nowrap">Импорт из таблицы</button>`:canEdit?"":`
         <a id="entry-login" href="./app.html" class="inline-flex items-center justify-center gap-2 rounded-full bg-ink-900 hover:bg-black text-white font-semibold text-sm min-h-[46px] px-5 transition">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M3 12h12m-5-5 5 5-5 5"/></svg>
           Войти в кабинет
@@ -6464,8 +6588,9 @@ function renderEntry(preselectId){
     <div id="entry-draft-note"></div>
     <div class="grid gap-4 lg:grid-cols-[1fr_260px] items-start">
       <div class="bg-white rounded-2xl shadow-soft p-5 sm:p-6">
+        ${editing?`<p class="text-sm text-ink-500 mb-4">${editing.isSet?"Набор заданий":"Полный вариант"} · Исправьте баллы и нажмите «Сохранить изменения».</p>`:`
         <div class="mb-6">
-          <div class="text-xs uppercase tracking-wide text-ink-500 mb-2">Что писал ученик</div>
+          <div class="flex items-center gap-2 mb-2"><span class="text-xs uppercase tracking-wide text-ink-500">Что писал ученик</span>${tipButton("kinds",1)}</div>
           <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Вид пробника">
             <button type="button" role="radio" data-entry-mode="full" class="entry-mode text-left px-4 py-3 rounded-xl border transition">
               <span class="block text-sm font-semibold">Полный вариант</span>
@@ -6476,7 +6601,7 @@ function renderEntry(preselectId){
               <span class="block text-xs text-ink-700 mt-0.5 leading-snug">Пустые клетки не влияют на результат.</span>
             </button>
           </div>
-        </div>
+        </div>`}
         <div class="grid gap-4 sm:grid-cols-2 mb-6">
           <label class="block">
             <span class="text-xs uppercase tracking-wide text-ink-500">Код ученика</span>
@@ -6495,7 +6620,7 @@ function renderEntry(preselectId){
           </label>
         </div>
         ${taskFields.length?`
-        <div class="text-xs uppercase tracking-wide text-ink-500 mb-3">${CRITERIA_KEYS.length?`Задания с кратким ответом (${taskFields[0]}–${taskFields[taskFields.length-1]})`:`Задания (${taskFields[0]}–${taskFields[taskFields.length-1]})`}</div>
+        <div class="flex items-center gap-2 mb-3"><span class="text-xs uppercase tracking-wide text-ink-500">${CRITERIA_KEYS.length?`Задания с кратким ответом (${taskFields[0]}–${taskFields[taskFields.length-1]})`:`Задания (${taskFields[0]}–${taskFields[taskFields.length-1]})`}</span>${editing?"":tipButton("blanks",1)}</div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(58px,1fr))] gap-2 ${CRITERIA_KEYS.length?"mb-6":""}">
           ${taskFields.map(t=>`
             <label class="block">
@@ -6509,7 +6634,7 @@ function renderEntry(preselectId){
         ${(()=>{ const z=zeroingHint(); return z?`
         <details id="zeroing-help" class="rounded-2xl bg-brand-50 text-ink-900 mb-4 px-4" open>
           <summary class="flex items-center justify-between gap-3 min-h-[46px] text-sm font-semibold cursor-pointer">
-            Обнуляющие критерии
+            <span class="flex items-center gap-2">Обнуляющие критерии ${tipButton("locks",1)}</span>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 5 5 5-5"/></svg>
           </summary>
           <div class="pb-4 text-[13px] leading-relaxed">
@@ -6536,13 +6661,13 @@ function renderEntry(preselectId){
         <div id="entry-secondary-row" class="text-sm text-ink-500 mb-2">${escHtml(SCORE_WORD)} <span id="entry-secondary" class="font-mono font-bold text-ink-900 tnum">—</span></div>
         ${CRITERIA_KEYS.length?`<div class="text-xs text-ink-500 mb-2">критерии <span id="entry-essay" class="font-mono tnum">0</span> / ${ESSAY_MAX}</div>`:""}
         <div id="entry-note" class="text-[11px] text-amber-700 mb-4 leading-relaxed"></div>
-        <button type="button" id="comment-toggle" class="w-full text-left text-xs font-semibold text-route-700 hover:text-route-900 transition mb-2">+ Добавить комментарий к пробнику</button>
+        <div class="flex items-center gap-2 mb-2"><button type="button" id="comment-toggle" class="flex-1 text-left text-xs font-semibold text-route-700 hover:text-route-900 transition">+ Добавить комментарий к пробнику</button>${tipButton("comment",1)}</div>
         <div id="comment-wrap" class="hidden mb-3">
           <textarea id="entry-comment" rows="3" maxlength="300" placeholder="На что ученику обратить внимание — увидит в кабинете и в уведомлениях ВКонтакте и Telegram. Не указывайте имя или контакты"
             class="w-full px-3 py-2 rounded-xl bg-paper border border-gray-200 text-xs focus:border-route-500 outline-none transition resize-none"></textarea>
         </div>
-        ${canEdit?`<button id="entry-save" class="w-full px-4 min-h-[46px] rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition mb-2 disabled:opacity-40">Сохранить пробник</button>`:""}
-        <button id="entry-clear" class="w-full px-4 py-2 rounded-xl text-ink-500 hover:text-ink-900 text-sm transition">Очистить форму</button>
+        ${canEdit?`<button id="entry-save" class="w-full px-4 min-h-[46px] rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition mb-2 disabled:opacity-40">${editing?"Сохранить изменения":"Сохранить пробник"}</button>`:""}
+        <button id="entry-clear" class="w-full px-4 py-2 rounded-xl text-ink-500 hover:text-ink-900 text-sm transition">${editing?"Отмена":"Очистить форму"}</button>
         <p id="entry-msg" role="status" class="text-xs text-ink-500 mt-3 leading-relaxed"></p>
       </div>
     </div>`;
@@ -6553,10 +6678,10 @@ function renderEntry(preselectId){
   const readDraft=()=>{ try{ const d=JSON.parse(localStorage.getItem(ENTRY_DRAFT_KEY)||"null"); return d&&d.exam===state.exam?d:null; }catch(e){ return null; } };
   const clearDraft=()=>{ if(!canEdit) return; try{ localStorage.removeItem(ENTRY_DRAFT_KEY); }catch(e){} $("#entry-draft-note").innerHTML=""; window.onbeforeunload=null; };
   // Вид пробника не сбрасывается после сохранения: обычно подряд вносят один и тот же набор
-  let entryMode="full";
+  let entryMode=editing?.isSet?"set":"full";
   const isDirty=()=>studentSel.value||dateInp.value!==today||inputs.some(i=>i.value!=="");
   const saveDraft=()=>{
-    if(!canEdit) return;
+    if(editing||!canEdit) return;
     if(!isDirty()){ clearDraft(); return; }
     const values={};
     inputs.forEach(i=>{ if(i.value!=="") values[i.dataset.task?"t"+i.dataset.task:"c"+i.dataset.criterion]=i.value; });
@@ -6564,7 +6689,20 @@ function renderEntry(preselectId){
     window.onbeforeunload=()=>"Пробник не сохранён — введённые баллы пропадут, если закрыть страницу.";
   };
 
-  const draft=canEdit?readDraft():null;
+  if(editing){
+    studentSel.disabled=dateInp.disabled=true;
+    dateInp.value=editing.key;
+    inputs.forEach(inp=>{
+      const v=inp.dataset.task?editing.scores[inp.dataset.task]:editing.essay[inp.dataset.criterion];
+      if(v!=null){ inp.value=v; inp.classList.add("cell-filled"); }
+    });
+    if(editing.comment){
+      $("#entry-comment").value=editing.comment;
+      $("#comment-wrap").classList.remove("hidden");
+      $("#comment-toggle").textContent="− Скрыть комментарий";
+    }
+  }
+  const draft=canEdit&&!editing?readDraft():null;
   if(draft){
     if(draft.mode==="set") entryMode="set";
     if(draft.studentId) studentSel.value=draft.studentId;
@@ -6590,12 +6728,21 @@ function renderEntry(preselectId){
       const wrap=inp.closest("[data-crit-wrap]");
       const meta=ESSAY_CRITERIA[key];
       const reason=criterionZeroReason(key,essay);
-      if(reason){
+      // Сохранённые работы могут быть неполными или оценёнными по прежним правилам.
+      // При правке другого задания оставляем исходный балл или пропуск на месте.
+      const unchanged=editing && reason && reason===criterionZeroReason(key,editing.essay)
+        && inp.value===String(editing.essay[key]??"");
+      if(reason && !(unchanged && inp.value!=="0")){
+        if(editing && !inp.disabled) inp.dataset.beforeLock=inp.value;
         if(inp.value!=="0") inp.value="0";
         inp.disabled=true;
         inp.classList.add("bg-gray-100","text-ink-300","cursor-not-allowed");
         if(wrap){ wrap.dataset.title="Заблокировано — 0 баллов"; wrap.dataset.rule=reason; }
       }else{
+        if(editing && inp.dataset.beforeLock!==undefined){
+          inp.value=inp.dataset.beforeLock;
+          delete inp.dataset.beforeLock;
+        }
         inp.disabled=false;
         inp.classList.remove("bg-gray-100","text-ink-300","cursor-not-allowed");
         if(wrap){ wrap.dataset.title=meta.title; wrap.dataset.rule=meta.block; }
@@ -6650,6 +6797,15 @@ function renderEntry(preselectId){
   };
   modeButtons.forEach(b=>b.onclick=()=>{ entryMode=b.dataset.entryMode; applyMode(); saveDraft(); });
 
+  const moveScoreFocus=(index,step)=>{
+    for(let j=index+step; inputs[j]; j+=step){
+      if(inputs[j].disabled) continue;
+      inputs[j].focus();
+      inputs[j].select();
+      return true;
+    }
+    return false;
+  };
   inputs.forEach((inp,i)=>{
     inp.addEventListener("input",()=>{
       const max=+inp.max, v=toNumber(inp.value);
@@ -6658,29 +6814,28 @@ function renderEntry(preselectId){
       if(inp.value!==""&&(v===null||v<0||!Number.isInteger(v))){ inp.value=""; warn(`За ${cellName} — только целое число от 0 до ${max}`); }
       else if(v!==null&&v>max){ inp.value=max; warn(`За ${cellName} максимум ${max} ${plural(max,"балл","балла","баллов")} — поставлено ${max}`); }
       else{ const m0=$("#entry-msg"); if(m0&&m0.querySelector(".text-amber-700")) m0.textContent=""; }
-      refresh(); saveDraft(); applyEssayLocks();
+      applyEssayLocks(); refresh(); saveDraft();
       if(inp.value!==""){
         inp.classList.add("cell-filled");
         inp.classList.remove("cell-glow"); void inp.offsetWidth; inp.classList.add("cell-glow");
       }else{
         inp.classList.remove("cell-filled","cell-glow");
       }
-      if(inp.value!==""&&String(inp.value).length>=String(max).length&&inputs[i+1]){
-        // в следующей клетке выделяем значение: новая цифра заменит его, а не допишется к нему
-        inputs[i+1].focus(); try{ inputs[i+1].select(); }catch(e){}
-      }
+      if(inp.value!==""&&String(inp.value).length>=String(max).length) moveScoreFocus(i,1);
     });
     inp.addEventListener("animationend",()=>inp.classList.remove("cell-glow"));
     inp.addEventListener("keydown",e=>{
-      if(e.key==="Enter"){e.preventDefault();(inputs[i+1]||$("#entry-save")||$("#entry-login")).focus();}
-      if(e.key==="ArrowRight"&&inputs[i+1]) inputs[i+1].focus();
-      if(e.key==="ArrowLeft"&&inputs[i-1]) inputs[i-1].focus();
+      if(e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey) return;
+      if(!["ArrowLeft","ArrowRight","Enter"].includes(e.key)) return;
+      e.preventDefault();
+      const moved=moveScoreFocus(i,e.key==="ArrowLeft"?-1:1);
+      if(!moved&&e.key==="Enter") ($("#entry-save")||$("#entry-login")).focus();
     });
   });
   studentSel.addEventListener("change",saveDraft);
   dateInp.addEventListener("change",saveDraft);
 
-  $("#entry-clear").onclick=()=>{inputs.forEach(i=>{i.value="";i.classList.remove("cell-filled","cell-glow");});refresh();applyEssayLocks();$("#entry-msg").textContent="";clearDraft();$("#entry-comment").value="";};
+  $("#entry-clear").onclick=editing?returnToHistory:()=>{inputs.forEach(i=>{i.value="";i.classList.remove("cell-filled","cell-glow");});refresh();applyEssayLocks();$("#entry-msg").textContent="";clearDraft();$("#entry-comment").value="";};
 
   $("#comment-toggle").onclick=()=>{
     const open=$("#comment-wrap").classList.toggle("hidden")===false;
@@ -6733,7 +6888,15 @@ function renderEntry(preselectId){
       msg.innerHTML=`<span class="text-rose-600">Заполните хотя бы одно задание</span>`; return;
     }
     let isSet=entryMode==="set";
-    if(!isSet){
+    if(editing){
+      if(state.exam!==editExamType||studentId!==preselectId||date!==editing.key||!editing.id){
+        msg.textContent="Откройте пробник заново из истории баллов."; return;
+      }
+      if(!isSet){
+        const cleared=inputs.find(i=>i.value===""&&(i.dataset.task?editing.scores[i.dataset.task]:editing.essay[i.dataset.criterion])!=null);
+        if(cleared){ msg.textContent="Введите балл. Если задание не выполнено, поставьте 0."; cleared.focus(); return; }
+      }
+    }else if(!isSet){
       // Полный вариант: пустая клетка — задание не решено, засчитываем 0
       const empty=inputs.filter(i=>i.value===""&&!i.disabled);
       if(empty.length){
@@ -6746,7 +6909,7 @@ function renderEntry(preselectId){
     const comment=$("#entry-comment").value.trim();
     const student=state.students.find(s=>s.id===studentId);
     const previous=student?.exams.find(ex=>ex.key===date);
-    if(previous){
+    if(previous&&!editing){
       const proposed=buildExam({date,results:isSet?{...d.results,[SET_MARK]:1}:d.results,essay:d.essay});
       const summary=ex=>ex.isSet?`набор, ${ex.primary} из ${ex.setMax}`:`полный вариант, ${ex.primary} из ${MAX_PRIMARY}`;
       const warning=previous.comment&&!comment?"\nПрежний комментарий будет удалён.":"";
@@ -6757,12 +6920,17 @@ function renderEntry(preselectId){
     const firstSave=!state.allStudents.some(s=>s.rawExams?.length);
     let written=false;
     btn.textContent="Сохраняем…"; btn.disabled=true;
+    $("#entry-clear").disabled=true;
     try{
-      await api.saveExam(studentId,date,d.results,d.essay,comment,isSet,{replaceId:previous?.id});
+      await api.saveExam(studentId,date,d.results,d.essay,comment,isSet,{replaceId:editing?.id||previous?.id});
       written=true;
       await reloadData();
       const st=state.students.find(x=>x.id===studentId);
       const ex=st?st.exams.find(x=>x.key===date):null;
+      if(editing){
+        if(state.screen==="screen-entry"&&btn.isConnected) returnToHistory();
+        return;
+      }
       const what=!ex ? "" : ex.isSet ? ` — ${localCode(st.code,book[st.code])}, ${escHtml(ex.fullLabel)}, ${ex.primary} из ${ex.setMax} баллов`
         : ` — ${localCode(st.code,book[st.code])}, ${escHtml(ex.fullLabel)}, ${ex.primary} ${plural(ex.primary,"первичный балл","первичных балла","первичных баллов")}, ${escHtml(SCORE_WORD)} ${escHtml(ex.scoreText)}`;
       msg.innerHTML=`<div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 leading-relaxed">
@@ -6778,14 +6946,15 @@ function renderEntry(preselectId){
       $("#entry-comment").value=""; $("#comment-wrap").classList.add("hidden"); $("#comment-toggle").textContent="+ Добавить комментарий к пробнику";
     }catch(err){
       if(written){
-        clearDraft();
+        if(!editing) clearDraft();
         msg.textContent="Пробник сохранён. Не удалось обновить экран. Перезагрузите страницу перед продолжением.";
         btn.textContent="Пробник сохранён";
         return;
       }
       msg.textContent=err.message;
     }
-    btn.textContent="Сохранить пробник"; btn.disabled=false;
+    btn.textContent=editing?"Сохранить изменения":"Сохранить пробник"; btn.disabled=false;
+    $("#entry-clear").disabled=false;
   };
 
   applyMode();
@@ -7050,46 +7219,36 @@ function showExcel(){
   document.body.append(modal);draw();modal.showModal();
 }
 
-function xlsxTemplateBlob(fam){
-  fam=fam||EXAM_FAMILY[state.exam]||"ege";
-  const famLabel=EXAM_FAMILY_LABEL[fam];
-  const ids=familyExamIds(fam);
-  const str=(r,c,v,s)=>`<c r="${xlsxCol(c)}${r}" t="inlineStr" s="${s}"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
-  const I=[]; const line=(text,s,h)=>I.push({text,s,h});
-  line(`Шаблон ЕГЭ_Map · ${famLabel}`,8,30);
-  line(`Внутри по вкладке на каждый предмет ${famLabel}: ${ids.map(id=>EXAMS[id].subject).join(", ")}. В каждой вкладке ровно те задания и критерии, что в спецификации и в приложении.`,11);
-  line("",10);
-  line("1. ЛИШНИЕ ПРЕДМЕТЫ",9,22);
-  line("Вкладки предметов, которые вы не ведёте, можно удалить (правый клик по вкладке → «Удалить»). Пустые вкладки при загрузке и так пропускаются.",10);
-  line("",10);
-  line("2. КУДА ВНОСИТЬ",9,22);
-  line("Откройте вкладку своего предмета. Одна строка — один пробник одного ученика. Несколько пробников одного ученика — отдельными строками.",10);
-  line("код — код ученика как в приложении, например 11А-01. Фамилии не пишите: ученики в ЕГЭ_Map только кодами.",10);
-  line("класс — необязательно. Если оставить пустым, ученик попадёт в «Без класса».",10);
-  line("дата — дата пробника: 20.09.2026 или 2026-09-20.",10);
-  line("Номера столбцов — номера заданий. Максимум за каждое задание — в серой строке «#максимум». Столбцы с буквой К — критерии развёрнутых ответов.",10);
-  line("",10);
-  line("3. ПРАВИЛА",9,22);
-  line("Пустая ячейка — задание не проверялось. 0 — ученик получил ноль баллов.",10);
-  line("Таблица не даст ввести балл больше максимума: появится подсказка.",10);
-  line("Обнуляющие критерии приложение проверит при загрузке и покажет, где поправить.",10);
-  line("Не меняйте названия вкладок, заголовки столбцов и строку «#максимум» — по ним приложение узнаёт предмет и задания.",10);
-  line("",10);
-  line("4. КАК ЗАГРУЗИТЬ",9,22);
-  line("В приложении: «Ввести пробник» → «Импорт из таблицы» → перетащите этот файл. Сохранять в CSV не нужно.",10);
-  line("Приложение покажет, по каким предметам есть данные, и откроет предпросмотр: баллы каждой строки и ошибки. Сохраняется только то, что вы подтвердите.",10);
-  const sheetHelp=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheetPr><tabColor rgb="FFD7F205"/></sheetPr>
-<sheetViews><sheetView workbookViewId="0" showGridLines="0" tabSelected="1"/></sheetViews>
-<sheetFormatPr defaultRowHeight="18"/>
-<cols><col min="1" max="1" width="3" customWidth="1"/><col min="2" max="2" width="110" customWidth="1"/></cols>
-<sheetData>${I.map((l,i)=>`<row r="${i+1}"${l.h?` ht="${l.h}" customHeight="1"`:""}>${l.text?str(i+1,1,l.text,l.s):""}</row>`).join("")}</sheetData>
-</worksheet>`;
-  return xlsxPackSheets([
-    {name:"Инструкция",data:sheetHelp},
-    ...ids.map(id=>({name:XLSX_SHEET_NAME(id),data:xlsxScoresSheet(examImportSpec(id),famLabel)}))
-  ],XLSX_STYLES);
+// Шаблон на один предмет: в книге единственный лист, лишние удалять не нужно
+function xlsxTemplateBlob(id){
+  id=EXAMS[id]?id:state.exam;
+  return xlsxPackSheets([{name:XLSX_SHEET_NAME(id),data:xlsxScoresSheet(examImportSpec(id),EXAM_FAMILY_LABEL[EXAM_FAMILY[id]])}],XLSX_STYLES);
+}
+const templateSubject=id=>EXAMS[id].subject+(id==="mathb"?", база":"");
+function openTemplatePicker(fam){
+  const label=EXAM_FAMILY_LABEL[fam], back=document.activeElement;
+  const modal=document.createElement("div");
+  modal.className="fixed inset-0 z-[9998] bg-ink-900/40 backdrop-blur-sm flex items-center justify-center p-4";
+  modal.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="tpl-title" class="bg-white rounded-[28px] shadow-lift w-full max-w-[480px] max-h-full overflow-y-auto p-5 sm:p-6">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="tpl-title" class="font-display font-bold text-xl leading-tight">Шаблон ${label}: выберите предмет</h2>
+      <button type="button" data-tpl-close aria-label="Закрыть" class="shrink-0 w-10 h-10 grid place-items-center rounded-full bg-gray-100 hover:bg-accent-500 text-xl transition">×</button>
+    </div>
+    <p class="text-sm text-ink-500 mt-1 mb-4">В файле будет один лист с заданиями этого предмета.</p>
+    <div class="grid grid-cols-2 gap-2">${familyExamIds(fam).map(id=>`<button type="button" data-tpl-exam="${id}" class="min-h-[52px] px-4 py-2.5 rounded-2xl text-left text-sm font-semibold leading-tight transition ${id===state.exam?"bg-accent-500 hover:bg-accent-600":"bg-paper hover:bg-accent-500"}">${escHtml(templateSubject(id))}</button>`).join("")}</div>
+  </div>`;
+  const close=()=>{ modal.remove(); if(back?.isConnected) back.focus(); };
+  modal.onclick=e=>{
+    const pick=e.target.closest("[data-tpl-exam]");
+    if(pick){
+      const id=pick.dataset.tplExam, blob=xlsxTemplateBlob(id);
+      downloadFile(`ЕГЭ_Map_шаблон_${safeName(EXAMS[id].subject)}_${label}.xlsx`,blob,blob.type);
+      close(); flashToast(`Шаблон скачан: ${templateSubject(id)}, ${label}`);
+    } else if(e.target===modal||e.target.closest("[data-tpl-close]")) close();
+  };
+  modal.onkeydown=e=>{ if(e.key==="Escape"){ e.stopPropagation(); close(); } };
+  document.body.appendChild(modal);
+  (modal.querySelector(`[data-tpl-exam="${state.exam}"]`)||modal.querySelector("[data-tpl-exam]")).focus();
 }
 
 // Общая упаковка шаблонов импорта и отчётов учителя.
@@ -7162,6 +7321,7 @@ async function xlsxReadBook(buf){
         else val=v?v.textContent:"";
         if(col>=0) cells[col]=val;
       });
+      cells.num=+row.getAttribute("r")||rows.length+1;
       rows.push(cells);
     });
     return rows;
@@ -7183,7 +7343,7 @@ async function xlsxReadBook(buf){
       const fams=fam?[fam]:[EXAM_FAMILY[state.exam]||"ege","ege","oge"];
       for(const f of fams){ examId=familyExamIds(f).find(id=>EXAMS[id].subject.toLowerCase()===subj.toLowerCase()||XLSX_SHEET_NAME(id).toLowerCase()===sh.name.toLowerCase()); if(examId) break; }
     }
-    const lines=[header.map(q).join(";")]; let count=0;
+    const lines=[header.map(q).join(";")], nums=[]; let count=0;
     rows.slice(hi+1).forEach(r=>{
       if(!r||!r.some(x=>String(x==null?"":x).trim()!=="")) return;
       const cells=[]; for(let i=0;i<Math.max(header.length,r.length);i++) cells.push(r[i]==null?"":String(r[i]).trim());
@@ -7193,9 +7353,9 @@ async function xlsxReadBook(buf){
         const d=new Date(Date.UTC(1899,11,30)+Math.round(+cells[dateCol])*86400000);
         cells[dateCol]=`${String(d.getUTCDate()).padStart(2,"0")}.${String(d.getUTCMonth()+1).padStart(2,"0")}.${d.getUTCFullYear()}`;
       }
-      lines.push(cells.map(q).join(";"));
+      lines.push(cells.map(q).join(";")); nums.push(r.num);
     });
-    items.push({sheet:sh.name,examId,subject:examId?EXAMS[examId].subject:subj,famLabel:examId?EXAM_FAMILY_LABEL[EXAM_FAMILY[examId]]:"",text:lines.join("\n"),count});
+    items.push({sheet:sh.name,examId,subject:examId?EXAMS[examId].subject:subj,famLabel:examId?EXAM_FAMILY_LABEL[EXAM_FAMILY[examId]]:"",text:lines.join("\n"),nums,count});
   }
   return items;
 }
@@ -7236,7 +7396,7 @@ function decodeBytes(buffer){
   }
 }
 
-function parseImportText(text){
+function parseImportText(text,nums){
   const clean=text.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
   const lines=clean.split("\n").filter(l=>l.trim()!=="");
   if(lines.length<2) return {error:"В файле нет ни одной строки с данными."};
@@ -7280,7 +7440,7 @@ function parseImportText(text){
     const code=(cells[map.code]||"").trim();
     if(!code || code.startsWith("#")) return;
 
-    const row={line:idx+2,code,issues:[],results:{},essay:{},isNew:false,group:""};
+    const row={line:nums?.[idx]||idx+2,code,issues:[],results:{},essay:{},isNew:false,group:""};
 
     const codeErr=validateCode(code);
     if(codeErr) row.issues.push(`код — ${codeErr}`);
@@ -7348,14 +7508,14 @@ function renderImport(){
 
     <div class="th-hero flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
-        <h1 class="font-display font-extrabold text-2xl tracking-tight">Импорт из таблицы</h1>
+        <div class="flex items-center gap-3"><h1 class="font-display font-extrabold text-2xl tracking-tight">Импорт из таблицы</h1>${tipButton("importExcel")}</div>
         <p class="text-sm text-ink-500 mt-1">Скачайте шаблон, перенесите в него коды и баллы без фамилий. Классы и коды из файла создадутся при сохранении.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">${["ege","oge"].map(f=>`<button data-dl-tpl="${f}" class="px-4 py-2.5 rounded-full ${EXAM_FAMILY[state.exam]===f?"bg-accent-500 hover:bg-accent-600":"bg-white border border-gray-200 hover:border-ink-900"} text-ink-900 text-sm font-bold transition whitespace-nowrap">Шаблон ${EXAM_FAMILY_LABEL[f]} (Excel)</button>`).join("")}<button id="dl-template-csv" class="px-3 py-2 text-xs font-semibold text-ink-900 underline underline-offset-2 transition">или CSV</button></div>
     </div>
 
     ${canEdit?"":`<div class="bg-amber-50 text-amber-800 rounded-2xl p-4 text-sm mb-6">Импорт доступен только после входа.</div>`}
-
+    ${tipHint("importExcel")}
     <div class="grid gap-4 lg:grid-cols-[1fr_300px] items-start">
       <div class="min-w-0 break-words">
         <div id="drop-zone" ${canEdit?'role="button" tabindex="0" aria-label="Выбрать файл для импорта"':""} class="bg-white rounded-2xl shadow-soft border-2 border-dashed border-gray-200 hover:border-brand-500 transition p-8 text-center cursor-pointer mb-4">
@@ -7371,9 +7531,9 @@ function renderImport(){
       <div class="bg-white rounded-2xl shadow-soft p-5">
         <h2 class="font-display font-bold text-lg mb-3">Как заполнить</h2>
         <div class="space-y-3 text-[13px] text-ink-700 leading-relaxed">
-          <p class="font-semibold text-ink-900">Скачайте шаблон ЕГЭ или ОГЭ: внутри инструкция и по вкладке на каждый предмет с заданиями по спецификации. Лишние вкладки можно удалить.</p>
+          <p class="font-semibold text-ink-900">Нажмите «Шаблон ЕГЭ» или «Шаблон ОГЭ» и выберите предмет. В файле будет один лист с заданиями этого предмета по спецификации.</p>
           <p>Первый столбец — код ученика, второй — класс, третий — дата пробника. Дальше по одному столбцу на каждое задание${CRITERIA_KEYS.length?` с кратким ответом и на каждый критерий (${escHtml(CRITERIA_KEYS[0])}–${escHtml(CRITERIA_KEYS[CRITERIA_KEYS.length-1])})`:""}.</p>
-          <p class="text-ink-500">Шаблон формируется под выбранный экзамен: сейчас это ${escHtml(EXAMS[state.exam].subject)}, ${escHtml(EXAMS[state.exam].label.replace(" · литература",""))}.</p>
+          <p class="text-ink-500">Название листа, заголовки столбцов и строку «#максимум» не меняйте: по ним приложение узнаёт предмет. Класс можно не заполнять.</p>
           <p>Одна строка — один пробник одного ученика. Несколько дат по одному коду вносите отдельными строками.</p>
           <p>Пустая ячейка означает, что задание не проверялось. Ноль означает, что ученик получил ноль баллов.</p>
           <p>Дата принимается в виде 20.09.2025 или 2025-09-20.</p>
@@ -7384,7 +7544,7 @@ function renderImport(){
     </div>`;
 
   $("#import-back").onclick=()=>route("screen-entry");
-  $("#screen-import").querySelectorAll("[data-dl-tpl]").forEach(btn=>btn.onclick=()=>{ const f=btn.dataset.dlTpl; const b=xlsxTemplateBlob(f); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=`ЕГЭ_Map_шаблон_${EXAM_FAMILY_LABEL[f]}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500); });
+  $("#screen-import").querySelectorAll("[data-dl-tpl]").forEach(btn=>btn.onclick=()=>openTemplatePicker(btn.dataset.dlTpl));
   renderImportBook();
   $("#dl-template-csv").onclick=()=>downloadFile("ЕГЭ_Map_шаблон_пробника.csv",csvTemplate(),"text/csv");
 
@@ -7428,7 +7588,7 @@ function openImportItem(it){
     if(state.mode==="teacher") applyExamScope();
     applyDemoScope(); renderChrome(); route("screen-import");
   } else renderImportBook();
-  const parsed=parseImportText(it.text);
+  const parsed=parseImportText(it.text,it.nums);
   const name=`${window.__importBook?window.__importBook.file:""} · ${it.subject} ${it.famLabel}`;
   if(parsed.error){
     $("#import-result").innerHTML=`<div class="bg-white rounded-2xl shadow-soft p-5">
@@ -7453,7 +7613,7 @@ function readImportFile(file){
       try{ items=await xlsxReadBook(reader.result); }
       catch(e){ box.innerHTML=`<div class="bg-white rounded-2xl shadow-soft p-5 text-sm text-rose-600">Не получилось прочитать файл Excel. Пересохраните его в Excel как «Книга Excel (.xlsx)» или как CSV и загрузите снова.</div>`; return; }
       const filled=items.filter(i=>i.count>0);
-      if(!filled.length){ window.__importBook=null; renderImportBook(); box.innerHTML=`<div class="bg-white rounded-2xl shadow-soft p-5 text-sm text-rose-600">В файле нет заполненных строк: внесите баллы под строкой «#максимум» на вкладке своего предмета.</div>`; return; }
+      if(!filled.length){ window.__importBook=null; renderImportBook(); box.innerHTML=`<div class="bg-white rounded-2xl shadow-soft p-5 text-sm text-rose-600">В файле нет заполненных строк: внесите баллы под строкой «#максимум».</div>`; return; }
       window.__importBook={file:file.name,items:filled};
       const cur=filled.find(i=>i.examId===state.exam);
       openImportItem(cur||filled[0]);

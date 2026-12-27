@@ -172,6 +172,38 @@ async def main():
                     if pct: probs.append(f'student {sid}: bar>100% x{pct}'); break
                 # Отмена, изоляция учеников и дат, удаление последней работы.
                 await page.evaluate("openStudent(state.students[0].id)")
+                # Исправление из истории не затрагивает черновик и другие работы.
+                await page.evaluate("""()=>{
+                  localStorage.setItem(ENTRY_DRAFT_KEY,'{"exam":"other"}');
+                  state.students[0].exams[0].comment='Тест';
+                  __db.exams.find(e=>e.id===state.students[0].exams[0].id).comment='Тест';
+                  window.beforeEdit=JSON.stringify(__db.exams);
+                }""")
+                pencil=page.locator('#screen-student [data-edit-exam]').first
+                await pencil.evaluate("b=>b.click()")
+                assert await page.locator('#entry-date').is_disabled() and await page.locator('#entry-student').is_disabled()
+                assert await page.locator('#entry-comment').input_value()=='Тест'
+                score_cells=page.locator('#screen-entry .js-score:enabled')
+                # У ОГЭ по литературе 1К1 обнуляет 1К2. Проверяем независимую правку 1К2.
+                cell=score_cells.nth(1) if ex=='litoge' else score_cells.first
+                old=await cell.input_value()
+                new='0' if old!='0' else '1'
+                key=await cell.get_attribute('data-task') or await cell.get_attribute('data-criterion')
+                await cell.fill(new)
+                await page.locator('#entry-clear').evaluate("b=>b.click()")
+                assert await page.evaluate("beforeEdit===JSON.stringify(__db.exams)"), 'cancel changed data'
+                await pencil.evaluate("b=>b.click()")
+                assert await cell.input_value()==old
+                await cell.fill(new)
+                await page.evaluate("document.querySelector('#entry-save').click()")
+                assert await page.evaluate("""([k,v])=>{
+                  const expected=JSON.parse(beforeEdit);
+                  const row=expected.find(e=>e.id===state.students[0].exams[0].id);
+                  (k in row.results?row.results:row.essay)[k]=Number(v);
+                  return state.screen==='screen-student' && JSON.stringify(expected)===JSON.stringify(__db.exams) &&
+                    JSON.parse(localStorage.getItem(ENTRY_DRAFT_KEY)).exam==='other';
+                }""",[key,new]), 'unexpected change during edit'
+                await page.evaluate("localStorage.removeItem(ENTRY_DRAFT_KEY)")
                 remove = page.locator('#screen-student [data-remove-exam]')
                 assert await remove.count() == 4, 'expected four exam controls'
                 await remove.first.evaluate("button=>button.click()")
@@ -223,6 +255,21 @@ async def main():
                 t = await page.evaluate("document.querySelector('#screen-entry').innerText")
                 m = BAD.search(t)
                 if m: probs.append('entry: '+m.group(0))
+                cells = page.locator('#screen-entry .js-score:enabled')
+                focused = 'el => document.activeElement === el'
+                await cells.first.focus()
+                await page.keyboard.press('ArrowLeft')
+                assert await cells.first.evaluate(focused), 'left at first cell'
+                await cells.first.fill('1')
+                await cells.nth(1).focus()
+                await page.keyboard.press('ArrowLeft')
+                assert await cells.first.evaluate(focused), 'back to previous score'
+                await page.keyboard.press('0')
+                assert await cells.first.input_value() == '0', 'replace selected score'
+                await cells.first.focus()
+                await page.keyboard.press('ArrowRight')
+                assert await cells.nth(1).evaluate(focused), 'skip locked scores'
+                await page.locator('#entry-clear').evaluate('button => button.click()')
             except Exception as e:
                 probs.append('EXC '+str(e)[:800])
             new_err = errors[before:]

@@ -112,6 +112,7 @@ def excel(p):
     expect(p.locator('#import-result')).to_contain_text('Не получилось')
     with p.expect_download() as download:
         p.click('[data-dl-tpl=oge]')
+        p.click('[data-tpl-exam=mathoge]')
     path=download.value.path()
     # Simulate one occupied seat in a different subject.
     p.evaluate("""async()=>{__db.students.push({id:'existing',name:'A-1',exam_type:'ege'}); await reloadData()}""")
