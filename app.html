@@ -696,7 +696,7 @@ const LEGAL_PRIVACY = {
       "О выявленных утечках персональных данных Оператор уведомляет Роскомнадзор и пострадавших субъектов в сроки, установленные законом."
     ]},
     {h:"11. Файлы cookie и локальное хранилище",p:[
-      "Сервис использует технические средства браузера, необходимые для работы: сессию входа; выбранные предмет и экзамен; отметку о принятии документов с датой и адресом электронной почты; черновик несохранённого пробника; подписи к кодам обучающихся. Подписи и черновики не передаются на серверы Оператора.",
+      "Сервис использует технические средства браузера, необходимые для работы: сессию входа; выбранные предмет и экзамен; отметку о принятии документов с датой, версией и идентификатором аккаунта; черновик несохранённого пробника; подписи к кодам обучающихся. Подписи и черновики не передаются на серверы Оператора. При выходе из аккаунта черновики удаляются, а подписи остаются в профиле браузера для следующего входа в тот же аккаунт.",
       "Аналитические и рекламные счётчики и пиксели не применяются."
     ]},
     {h:"12. Несовершеннолетние",p:[
@@ -1985,9 +1985,76 @@ function validateCode(raw){
   if(runs.some(r=>r.length>3)) return "подряд не больше трёх букв — похоже на имя или фамилию";
   return null;
 }
+// В старых ключах без ID нет сведений о владельце. Не присваиваем их первому вошедшему.
+function ownerKey(base,id){ return `${base}:v2:${id}`; }
+function teacherKey(base){
+  return state.mode==="teacher" && state.teacherId && !state.demoActive
+    ? ownerKey(base,state.teacherId) : null;
+}
+function isRecord(obj){ return !!obj && typeof obj==="object" && !Array.isArray(obj); }
 const codebook = {
-  read(){ try{ return JSON.parse(localStorage.getItem(CODEBOOK_KEY)||"{}"); }catch(e){ return {}; } },
-  write(obj){ try{ localStorage.setItem(CODEBOOK_KEY,JSON.stringify(obj)); return true; }catch(e){ return false; } }
+  // На диске — ID ученика, в представлении текущего экзамена — код.
+  records(){
+    const key=teacherKey(CODEBOOK_KEY);
+    if(!key) return {};
+    const saved=JSON.parse(localStorage.getItem(key)||"{}");
+    if(!isRecord(saved)) throw new Error("Не удалось прочитать подписи в браузере.");
+    return saved;
+  },
+  read(){
+    const result=Object.create(null);
+    try{
+      const saved=this.records();
+      for(const {id,code} of state.students){
+        if(typeof saved[id]==="string") result[code]=saved[id];
+      }
+    }catch{}
+    return result;
+  },
+  update(patch){
+    const key=teacherKey(CODEBOOK_KEY);
+    if(!key) return false;
+    try{
+      const saved=this.records();
+      for(const [id,value] of Object.entries(patch)){
+        if(value) saved[id]=value;
+        else delete saved[id];
+      }
+      if(Object.keys(saved).length) localStorage.setItem(key,JSON.stringify(saved));
+      else localStorage.removeItem(key);
+      return true;
+    }catch{ return false; }
+  },
+  hasLegacy(){
+    try{ return !!localStorage.getItem(CODEBOOK_KEY); }catch{ return false; }
+  },
+  backup(){
+    const saved=this.records(), notes=Object.create(null);
+    for(const {id} of state.allStudents){
+      if(typeof saved[id]==="string" && saved[id]) notes[id]=saved[id];
+    }
+    return {version:2,teacherId:state.teacherId,notes};
+  },
+  restore(file){
+    if(!isRecord(file)) throw new Error("Выберите JSON-файл с расшифровкой.");
+    const legacy=!Object.hasOwn(file,"version");
+    if(!legacy && (file.version!==2 || !isRecord(file.notes))) throw new Error("Неизвестный формат расшифровки.");
+    if(!legacy && file.teacherId!==state.teacherId) throw new Error("Этот файл сохранён в другом аккаунте.");
+    const ids=new Map(), patch=Object.create(null);
+    for(const {id,code} of state.allStudents){
+      const key=legacy?code:id;
+      ids.set(key,ids.has(key)?null:id);
+    }
+    const rows=Object.entries(legacy?file:file.notes);
+    for(const [key,value] of rows){
+      const id=ids.get(key);
+      if(id && typeof value==="string" && value.trim()) patch[id]=value.trim();
+    }
+    const count=Object.keys(patch).length;
+    if(!count) throw new Error("Нет совпадений. В старых файлах код должен встречаться только у одного ученика.");
+    if(!this.update(patch)) throw new Error("Не удалось сохранить подписи в браузере.");
+    return `Загружено подписей: ${count}.`+(rows.length>count?` Пропущено: ${rows.length-count}.`:"");
+  }
 };
 // В разметке подсказки оставляем только код. Подпись читаем при наведении.
 function localCode(code,note){
@@ -1995,14 +2062,11 @@ function localCode(code,note){
   if(!modeConfig().canEdit||typeof note!=="string"||!note.trim()) return text;
   return `<span data-local-code="${escAttr(code)}" tabindex="0">${text}</span>`;
 }
-const consentStore = {
-  read(){ try{ return JSON.parse(localStorage.getItem(CONSENT_KEY)||"null"); }catch(e){ return null; } },
-  save(email){
-    const rec={version:CONSENT_VERSION,at:new Date().toISOString(),email:email||""};
-    try{ localStorage.setItem(CONSENT_KEY,JSON.stringify(rec)); }catch(e){}
-    return rec;
-  }
-};
+function recordConsent(userId){
+  if(!userId) return;
+  const rec={version:CONSENT_VERSION,at:new Date().toISOString()};
+  try{ localStorage.setItem(ownerKey(CONSENT_KEY,userId),JSON.stringify(rec)); }catch{}
+}
 
 /* --- Классы ------------------------------------------------------------
    Класс — самостоятельная запись в таблице classes. Ученик ссылается на
@@ -2250,6 +2314,9 @@ const api = {
   async removeStudent(id){
     const {error}=await db.from("students").delete().eq("id",id);
     if(error) throw new Error(error.message);
+    codebook.update({[id]:null});
+    const student=state.allStudents.find(s=>s.id===id);
+    if(student && state.teacherId) updateDraft(draftKey(state.teacherId,student.exam),id,null);
   },
   async removeExam(studentId,date){
     const {data,error}=await db.from("exams").delete()
@@ -2675,7 +2742,7 @@ function groupReport(students,taskNumbers,examKey){
 const state={
   students:[], taskNumbers:[], charts:{}, filter:"",
   mode:"boot", screen:"screen-loading", view:"screen-list",
-  currentStudent:null, demoActive:false, demoStudents:[], groupExam:"last", groupSort:"rate", email:"",
+  teacherId:null, currentStudent:null, demoActive:false, demoStudents:[], groupExam:"last", groupSort:"rate", email:"",
   plan:{...PLANS[DEFAULT_PLAN]}, legalTab:"offer", enabledSubjects:[], payments:[], subjectMenuOpen:false,
   classes:[], currentClass:"all",
   exam:"ege", subject:"rus", allClasses:[], allStudents:[]
@@ -2922,6 +2989,7 @@ async function boot(){
     }
     const {data:{session},error}=await db.auth.getSession();
     if(error) throw new Error("Не удалось проверить сессию: "+error.message);
+    if(state.teacherId && session?.user?.id!==state.teacherId){ exitTeacher(); return; }
     if(params.get("signup")){
       if(!session) authMode="signup";
       params.delete("signup");
@@ -2937,6 +3005,11 @@ async function boot(){
       window.egeTrack?.("signup_complete");
       confirmingSignup=false;
     }
+    if(!session.user?.id) throw new Error("Не удалось определить аккаунт. Войдите заново.");
+    state.teacherId=session.user.id;
+    authEmail=authPass="";
+    clearInterval(authTimer);
+    $("#screen-auth").replaceChildren();
     setMode("teacher");
     try{
       const saved=localStorage.getItem(SUBJECT_KEY);
@@ -3264,10 +3337,11 @@ function renderAccount(){
         <div class="acc-card bg-white rounded-2xl shadow-soft p-5 sm:p-6" style="--d:.16s">
           <h2 class="acc-h"><span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2 2"/></svg></span>Расшифровка кодов</h2>
           <p class="text-sm text-ink-500 leading-relaxed mb-4">
-            Подписи вида «11А-07 — Иванов» хранятся только на этом компьютере (в этом браузере) и никуда не отправляются:
-            так мы соблюдаем закон о персональных данных. Чтобы перенести их на другой компьютер, сохраните файл и загрузите его там.
+            Подписи остаются в этом браузере после выхода. На общем компьютере используйте отдельный профиль браузера.
+            Для переноса сохраните файл и загрузите его в том же аккаунте на другом устройстве. В файле видны имена.
           </p>
           <div class="flex flex-wrap gap-2 items-center">
+            ${codebook.hasLegacy()?'<p class="w-full text-xs text-ink-500 mb-2">Старые подписи не привязаны к аккаунту. Если у вас есть свой файл расшифровки, загрузите его и проверьте коды.</p>':""}
             <button id="codebook-export" class="px-4 py-2 rounded-full bg-white border border-gray-200 hover:border-ink-900 text-sm font-semibold transition">Сохранить расшифровку</button>
             <button id="codebook-import" class="px-4 py-2 rounded-full bg-white border border-gray-200 hover:border-ink-900 text-sm font-semibold transition">Загрузить расшифровку</button>
             <input id="codebook-file" type="file" accept=".json" class="hidden">
@@ -3331,7 +3405,14 @@ function renderAccount(){
       delMsg.textContent="Не удалось удалить аккаунт: "+(error.message||"ошибка")+". Напишите в поддержку.";
       delGo.disabled=false; return;
     }
-    try{ await db.auth.signOut(); }catch(e){}
+    leaving=true;
+    for(const base of [CODEBOOK_KEY,CONSENT_KEY]){
+      try{ localStorage.removeItem(ownerKey(base,state.teacherId)); }catch{}
+    }
+    clearTeacherSession();
+    try{ await db.auth.signOut(); }catch{}
+    for(const id of SCREENS) if(id!=="screen-account") $("#"+id).replaceChildren();
+    setMode("auth");
     $("#signout-btn").classList.add("hidden");
     $("#screen-account").innerHTML=`
       <div class="max-w-xl mx-auto bg-white rounded-2xl shadow-soft p-8 text-center mt-6">
@@ -3343,9 +3424,11 @@ function renderAccount(){
   $("#screen-account").querySelectorAll("[data-acc-pricing]").forEach(b=>b.onclick=()=>route("screen-pricing"));
 
   $("#codebook-export").onclick=()=>{
-    const book=codebook.read();
-    const n=Object.keys(book).length;
     const msg=$("#codebook-msg");
+    let book;
+    try{ book=codebook.backup(); }
+    catch{ msg.className="text-xs text-rose-600"; msg.textContent="Не удалось прочитать подписи в браузере."; return; }
+    const n=Object.keys(book.notes).length;
     if(!n){ msg.className="text-xs text-ink-500"; msg.textContent="Расшифровка пока пуста — нечего сохранять."; return; }
     downloadFile(`${safeName(AUTHOR.brand)}_расшифровка_${isoDate(new Date())}.json`,JSON.stringify(book,null,2),"application/json");
     msg.className="text-xs text-emerald-600"; msg.textContent=`Сохранено, записей: ${n}.`;
@@ -3357,16 +3440,12 @@ function renderAccount(){
     const reader=new FileReader();
     reader.onload=()=>{
       try{
-        const incoming=JSON.parse(reader.result);
-        if(!incoming||typeof incoming!=="object"||Array.isArray(incoming)) throw new Error("не тот формат файла");
-        const current=codebook.read();
-        const merged={...current,...incoming};
-        codebook.write(merged);
+        const result=codebook.restore(JSON.parse(reader.result));
         msg.className="text-xs text-emerald-600";
-        msg.textContent=`Загружено — записей в расшифровке теперь: ${Object.keys(merged).length}.`;
+        msg.textContent=result;
       }catch(err){
         msg.className="text-xs text-rose-600";
-        msg.textContent="Не получилось прочитать файл. Выберите файл, который вы раньше сохранили кнопкой «Сохранить расшифровку».";
+        msg.textContent=err instanceof SyntaxError?"Выберите JSON-файл с расшифровкой.":err.message;
       }
     };
     reader.readAsText(file);
@@ -3724,7 +3803,11 @@ let authMode="login";
 let authStage=null;
 let authEmail="";
 let authPass="";
-try{ const m=sessionStorage.getItem("ege-auth-mode"); if(m==="signup"||m==="login") authMode=m; authEmail=sessionStorage.getItem("ege-auth-email")||""; }catch(e){}
+try{
+  sessionStorage.removeItem("ege-auth-email");
+  const m=sessionStorage.getItem("ege-auth-mode");
+  if(m==="signup"||m==="login") authMode=m;
+}catch{}
 // Ответы Supabase Auth приходят по-английски — переводим понятные учителю случаи
 function authErrorRu(m){
   m=String(m||"");
@@ -3822,8 +3905,6 @@ function startAuthDemo(){
 }
 function renderAuth(){
   if(authMode==="signup") window.egeTrack?.("signup_start");
-  const prev=consentStore.read();
-  const preChecked=Boolean(prev && prev.version===CONSENT_VERSION);
   let startSubject=state.subject||"rus";
   try{ startSubject=localStorage.getItem(SUBJECT_KEY)||startSubject; }catch(e){}
   if(!SUBJECTS[startSubject]) startSubject="rus";
@@ -3927,14 +4008,14 @@ function renderAuth(){
 
           <div class="space-y-3 mb-5">
             <label class="flex items-start gap-3 py-1 cursor-pointer">
-              <input id="consent-offer" type="checkbox" ${preChecked?"checked":""}
+              <input id="consent-offer" type="checkbox" autocomplete="off"
                 class="consent-box mt-0.5 w-5 h-5 rounded border-gray-300 text-ink-900 focus:ring-ink-900 shrink-0">
               <span class="text-[12px] text-ink-700 leading-relaxed">
                 Принимаю условия <a href="?legal=offer" data-open-legal="offer" class="font-semibold text-ink-900 hover:text-route-700 underline">публичной оферты</a>
               </span>
             </label>
             <label class="flex items-start gap-3 py-1 cursor-pointer">
-              <input id="consent-privacy" type="checkbox" ${preChecked?"checked":""}
+              <input id="consent-privacy" type="checkbox" autocomplete="off"
                 class="consent-box mt-0.5 w-5 h-5 rounded border-gray-300 text-ink-900 focus:ring-ink-900 shrink-0">
               <span class="text-[12px] text-ink-700 leading-relaxed">
                 Даю <a href="?legal=consent" data-open-legal="consent" class="font-semibold text-ink-900 hover:text-route-700 underline">согласие на обработку моих персональных данных</a>
@@ -3943,7 +4024,7 @@ function renderAuth(){
             </label>
           </div>
 
-          <button id="auth-submit" class="w-full min-h-[48px] px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition disabled:opacity-60 ${preChecked?"":"opacity-60"}">${authMode==="signup"?"Зарегистрироваться":"Войти"}</button>
+          <button id="auth-submit" class="w-full min-h-[48px] px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition disabled:opacity-60 opacity-60">${authMode==="signup"?"Зарегистрироваться":"Войти"}</button>
           <p id="auth-msg" role="status" class="text-xs text-rose-600 mt-3"></p>
           ${authMode==="signup"?`<p class="text-[11px] text-ink-500 mt-3 leading-relaxed">Минимальная длина пароля — 8 символов. После регистрации придёт письмо со ссылкой подтверждения, без неё вход не сработает.</p>`:`<button type="button" id="auth-forgot" class="mt-3 text-xs text-ink-500 hover:text-ink-900 underline">Забыли пароль?</button>`}
           <div class="mt-5 pt-5 border-t border-gray-100 text-xs text-ink-500 leading-relaxed">
@@ -3963,7 +4044,7 @@ function renderAuth(){
   startAuthDemo();
   const emailEl=$("#auth-email"), passEl=$("#auth-password");
   passEl.value=authPass;
-  emailEl.oninput=()=>{ authEmail=emailEl.value; try{ sessionStorage.setItem("ege-auth-email",authEmail); }catch(e){} };
+  emailEl.oninput=()=>{ authEmail=emailEl.value; };
   passEl.addEventListener("input",()=>{ authPass=passEl.value; });
   $("#auth-eye").onclick=e=>{
     const show=passEl.type==="password"; passEl.type=show?"text":"password";
@@ -4021,7 +4102,8 @@ function renderAuth(){
       });
       btn.disabled=false; btn.textContent="Зарегистрироваться";
       if(error){ say(authErrorRu(error.message)); return; }
-      consentStore.save(email);
+      recordConsent(data.session?.user?.id||data.user?.id);
+      authPass=passEl.value="";
       if(data.session){
         window.egeTrack?.("signup_complete");
         applyExam(SUBJECTS[startSubject].exams[authStage==="oge"?1:0]);
@@ -4034,7 +4116,7 @@ function renderAuth(){
     }
 
     btn.disabled=true; btn.textContent="Проверяем…";
-    const {error}=await db.auth.signInWithPassword({email,password});
+    const {data,error}=await db.auth.signInWithPassword({email,password});
     btn.disabled=false; btn.textContent="Войти";
     if(error){
       say(/Email not confirmed/i.test(error.message)
@@ -4042,7 +4124,7 @@ function renderAuth(){
         : authErrorRu(error.message));
       return;
     }
-    consentStore.save(email);
+    recordConsent(data?.session?.user?.id);
     applyExam(SUBJECTS[startSubject].exams[authStage==="oge"?1:0]);
     msg.textContent=""; boot();
   };
@@ -4068,9 +4150,52 @@ function renderAuth(){
   $("#auth-email").onkeydown=e=>{if(e.key==="Enter")$("#auth-password").focus();};
 }
 
+let leaving=false;
+function clearTeacherSession(){
+  const owner=state.teacherId;
+  window.onbeforeunload=null;
+  hideTooltip();
+  if(owner) try{
+    for(const exam of Object.keys(EXAMS)) localStorage.removeItem(draftKey(owner,exam));
+  }catch{}
+  try{
+    for(const key of ["ege-auth-mode","ege-auth-email","ege-buy","ege.skipHints"]) sessionStorage.removeItem(key);
+  }catch{}
+  state.teacherId=null;
+  state.email=authEmail=authPass="";
+  state.students=[]; state.allStudents=[]; state.classes=[]; state.allClasses=[];
+  state.currentStudent=null; state.payments=[];
+}
+function exitTeacher(){
+  leaving=true;
+  clearTeacherSession();
+  document.body.replaceChildren();
+  location.replace(location.pathname);
+}
+// Supabase сообщает о смене пользователя и выходе в соседней вкладке.
+db?.auth.onAuthStateChange?.((event,session)=>{
+  if(leaving || !state.teacherId) return;
+  if(event==="SIGNED_OUT" || (session?.user && session.user.id!==state.teacherId)) exitTeacher();
+});
+window.addEventListener("pagehide",e=>{
+  if(e.persisted && (state.teacherId || state.mode==="auth")) document.documentElement.hidden=true;
+});
+window.addEventListener("pageshow",e=>{
+  if(e.persisted && document.documentElement.hidden) location.reload();
+});
 $("#signout-btn").onclick=async()=>{
-  if(db) await db.auth.signOut();
-  location.href=location.pathname;
+  if(leaving || !db) return;
+  if(hasDrafts() && !confirm("При выходе удалятся несохранённые пробники в этом браузере. Выйти?")) return;
+  leaving=true;
+  try{
+    const {error}=await db.auth.signOut();
+    if(error) throw error;
+  }catch{
+    leaving=false;
+    alert("Выйти не удалось. Проверьте соединение и повторите попытку.");
+    return;
+  }
+  exitTeacher();
 };
 
 /* =========================================================================
@@ -4376,13 +4501,13 @@ function renderStudentList(){
     <details class="bg-white rounded-2xl shadow-soft p-5 sm:p-6">
       <summary class="cursor-pointer font-display font-bold text-lg">Расшифровка кодов <span class="ml-1">${tipButton("codes",1)}</span></summary>
       <p class="text-xs text-ink-500 mt-2 mb-4 leading-relaxed">
-        Подписи хранятся только в этом браузере и на сервер не отправляются. На другом устройстве их не будет.
+        Подписи сохраняются в этом браузере для вашего аккаунта. На общем компьютере используйте отдельный профиль браузера.
       </p>
       <div class="grid gap-2 sm:grid-cols-2">
         ${state.students.map(st=>`
           <label class="flex items-center gap-3">
             <span class="font-mono text-sm w-24 shrink-0" data-code-key="${escAttr(st.code)}">${localCode(st.code,book[st.code])}</span>
-            <input type="text" data-note="${escAttr(st.code)}" value="${escAttr(book[st.code]||"")}" placeholder="подпись для себя"
+            <input type="text" autocomplete="off" data-student-id="${escAttr(st.id)}" data-note="${escAttr(st.code)}" value="${escAttr(book[st.code]||"")}" placeholder="подпись для себя"
               class="note-input flex-1 px-3 py-2 rounded-lg bg-paper border border-gray-200 text-sm focus:border-brand-500 outline-none transition">
           </label>`).join("")}
       </div>
@@ -4504,13 +4629,15 @@ function renderStudentList(){
   const saveNotes=$("#save-notes");
   if(saveNotes) saveNotes.onclick=()=>{
     // В форме только текущий предмет. Сохраняем расшифровки остальных.
-    const obj=codebook.read();
+    const obj=codebook.read(), patch=Object.create(null);
     $("#screen-list").querySelectorAll(".note-input").forEach(inp=>{
       const v=inp.value.trim();
       if(v) obj[inp.dataset.note]=v; else delete obj[inp.dataset.note];
+      if(v!==inp.defaultValue.trim()) patch[inp.dataset.studentId]=v;
     });
-    const ok=codebook.write(obj);
+    const ok=codebook.update(patch);
     if(ok){
+      $("#screen-list").querySelectorAll(".note-input").forEach(inp=>{inp.defaultValue=inp.value.trim();});
       const list=$("#screen-list");
       list.querySelectorAll("[data-code-key]").forEach(el=>{
         const key=el.dataset.codeKey;
@@ -4527,7 +4654,7 @@ function renderStudentList(){
     }
     const msg=$("#notes-msg");
     msg.className="text-xs "+(ok?"text-emerald-600":"text-rose-600");
-    msg.textContent=ok?"Сохранено в этом браузере":"Браузер запретил локальное хранение";
+    msg.textContent=ok?"Сохранено в этом браузере":"Не удалось сохранить подписи в браузере";
     setTimeout(()=>{msg.textContent="";},2500);
   };
 
@@ -4716,11 +4843,6 @@ function openStudentEditor(studentId){
     try{
       if(code!==st.code) await api.renameStudent(st.id,code);
       if((classId||null)!==(st.classId||null)) await api.setStudentClass(st.id,classId);
-      // подпись в расшифровке переносим на новый код
-      if(code!==st.code){
-        const book=codebook.read();
-        if(book[st.code]){ book[code]=book[st.code]; delete book[st.code]; codebook.write(book); }
-      }
       await reloadData();
       modal.remove();
       renderStudentList();
@@ -6556,6 +6678,29 @@ function openReport(student,s,fc,weakest,essay){
 /* =========================================================================
    19. ВВОД ПРОБНИКА
    ========================================================================= */
+function draftKey(owner,exam){ return `${ownerKey(ENTRY_DRAFT_KEY,owner)}:${exam}`; }
+function hasDrafts(){
+  if(window.onbeforeunload) return true;
+  try{ return Object.keys(EXAMS).some(exam=>localStorage.getItem(draftKey(state.teacherId,exam))); }
+  catch{ return false; }
+}
+function draftRecords(key){
+  const drafts=JSON.parse(localStorage.getItem(key)||"{}");
+  if(!isRecord(drafts)) throw new Error("Не удалось прочитать черновики.");
+  return drafts;
+}
+function updateDraft(key,id,draft,moveFromBlank=false){
+  if(!key) return false;
+  try{
+    const drafts=draftRecords(key);
+    if(moveFromBlank) delete drafts[""];
+    if(draft) drafts[id]=draft;
+    else delete drafts[id];
+    if(Object.keys(drafts).length) localStorage.setItem(key,JSON.stringify(drafts));
+    else localStorage.removeItem(key);
+    return true;
+  }catch{ return false; }
+}
 function renderEntry(preselectId,editing=null){
   const editExamType=state.exam;
   const returnToHistory=()=>{
@@ -6675,17 +6820,37 @@ function renderEntry(preselectId,editing=null){
   const inputs=[...$("#screen-entry").querySelectorAll(".js-score")];
   const studentSel=$("#entry-student"), dateInp=$("#entry-date");
 
-  const readDraft=()=>{ try{ const d=JSON.parse(localStorage.getItem(ENTRY_DRAFT_KEY)||"null"); return d&&d.exam===state.exam?d:null; }catch(e){ return null; } };
-  const clearDraft=()=>{ if(!canEdit) return; try{ localStorage.removeItem(ENTRY_DRAFT_KEY); }catch(e){} $("#entry-draft-note").innerHTML=""; window.onbeforeunload=null; };
+  const owner=state.teacherId, exam=state.exam;
+  const key=canEdit && !editing && owner && !state.demoActive?draftKey(owner,exam):null;
+  const active=()=>key && owner===state.teacherId && exam===state.exam && studentSel.isConnected;
+  const readDraft=(forStudent)=>{
+    if(!active()) return null;
+    try{
+      const drafts=draftRecords(key);
+      const ids=new Set(state.students.map(s=>s.id));
+      return Object.entries(drafts).filter(([id,d])=>d?.studentId===id && d.exam===exam
+        && (forStudent==null || id===forStudent) && (!id || ids.has(id)) && isRecord(d.values)
+        && /^\d{4}-\d{2}-\d{2}$/.test(d.date))
+        .map(([,d])=>d).sort((a,b)=>b.savedAt-a.savedAt)[0];
+    }catch{ return null; }
+  };
+  const clearDraft=()=>{
+    if(!active()) return;
+    updateDraft(key,studentSel.value,null);
+    $("#entry-draft-note").replaceChildren();
+    window.onbeforeunload=null;
+  };
   // Вид пробника не сбрасывается после сохранения: обычно подряд вносят один и тот же набор
   let entryMode=editing?.isSet?"set":"full";
-  const isDirty=()=>studentSel.value||dateInp.value!==today||inputs.some(i=>i.value!=="");
-  const saveDraft=()=>{
-    if(editing||!canEdit) return;
+  const isDirty=()=>inputs.some(i=>i.value!=="");
+  const saveDraft=(moveFromBlank=false)=>{
+    if(!active()) return;
     if(!isDirty()){ clearDraft(); return; }
     const values={};
     inputs.forEach(i=>{ if(i.value!=="") values[i.dataset.task?"t"+i.dataset.task:"c"+i.dataset.criterion]=i.value; });
-    try{ localStorage.setItem(ENTRY_DRAFT_KEY,JSON.stringify({exam:state.exam,mode:entryMode,studentId:studentSel.value,date:dateInp.value,values,savedAt:Date.now()})); }catch(e){}
+    const studentId=studentSel.value;
+    const saved=updateDraft(key,studentId,{exam,mode:entryMode,studentId,date:dateInp.value,values,savedAt:Date.now()},moveFromBlank);
+    if(!saved) $("#entry-draft-note").textContent="Браузер не сохранил черновик. Сохраните пробник перед выходом.";
     window.onbeforeunload=()=>"Пробник не сохранён — введённые баллы пропадут, если закрыть страницу.";
   };
 
@@ -6702,8 +6867,9 @@ function renderEntry(preselectId,editing=null){
       $("#comment-toggle").textContent="− Скрыть комментарий";
     }
   }
-  const draft=canEdit&&!editing?readDraft():null;
+  const draft=readDraft(preselectId);
   if(draft){
+    window.onbeforeunload=()=>"Пробник не сохранён.";
     if(draft.mode==="set") entryMode="set";
     if(draft.studentId) studentSel.value=draft.studentId;
     if(draft.date) dateInp.value=draft.date;
@@ -6716,7 +6882,7 @@ function renderEntry(preselectId,editing=null){
         <span class="flex-1 min-w-[240px]">Восстановлен несохранённый черновик — похоже, страница закрылась раньше, чем вы нажали «Сохранить».</span>
         <button id="discard-draft" class="text-xs font-semibold text-amber-800 hover:text-amber-900 underline underline-offset-2">Очистить и начать заново</button>
       </div>`;
-    $("#discard-draft").onclick=()=>{ inputs.forEach(i=>{i.value="";i.classList.remove("cell-filled","cell-glow");}); studentSel.value=""; dateInp.value=today; clearDraft(); refresh(); applyEssayLocks(); };
+    $("#discard-draft").onclick=()=>{ inputs.forEach(i=>{i.value="";i.classList.remove("cell-filled","cell-glow");}); clearDraft(); dateInp.value=today; refresh(); applyEssayLocks(); };
   }
 
   const criterionInputs=inputs.filter(i=>i.dataset.criterion);
@@ -6832,8 +6998,29 @@ function renderEntry(preselectId,editing=null){
       if(!moved&&e.key==="Enter") ($("#entry-save")||$("#entry-login")).focus();
     });
   });
-  studentSel.addEventListener("change",saveDraft);
-  dateInp.addEventListener("change",saveDraft);
+  let selected=studentSel.value;
+  studentSel.addEventListener("change",()=>{
+    if(!active()) return;
+    const next=studentSel.value;
+    if(next===selected) return;
+    if(selected || readDraft(next)){
+      if($("#entry-comment").value.trim() && !confirm("При смене ученика несохранённый комментарий исчезнет. Продолжить?")){
+        studentSel.value=selected;
+        return;
+      }
+      const mode=entryMode, date=dateInp.value;
+      renderEntry(next);
+      if(!$("#discard-draft")){
+        $("#entry-date").value=date;
+        if(mode==="set") $('#screen-entry [data-entry-mode="set"]').click();
+      }
+      $("#entry-student").focus();
+      return;
+    }
+    selected=next;
+    saveDraft(true);
+  });
+  dateInp.addEventListener("change",()=>saveDraft());
 
   $("#entry-clear").onclick=editing?returnToHistory:()=>{inputs.forEach(i=>{i.value="";i.classList.remove("cell-filled","cell-glow");});refresh();applyEssayLocks();$("#entry-msg").textContent="";clearDraft();$("#entry-comment").value="";};
 
@@ -7852,7 +8039,7 @@ document.addEventListener("pointerdown",e=>{
   if(codeAnchor&&e.target!==codeAnchor) hideTooltip();
 });
 window.addEventListener("blur",hideTooltip);
-window.addEventListener("storage",e=>{ if(codeAnchor&&(!e.key||e.key===CODEBOOK_KEY)) hideTooltip(); });
+window.addEventListener("storage",e=>{ if(codeAnchor&&(!e.key||e.key===teacherKey(CODEBOOK_KEY))) hideTooltip(); });
 function showTooltip(event){
   const el=event.currentTarget;
   const title=el.dataset.title, rule=el.dataset.rule, label=el.dataset.label||"";

@@ -90,13 +90,15 @@ with sync_playwright() as pw:
     ev('reloadData()')
     ev("applyExamScope();route('screen-list')")
     # Расшифровка хранится в браузере учителя, в том числе для другого предмета.
-    ev("codebook.write({'9А-01':'Другая запись'})")
+    ev("""async()=>{__db.students.push({id:'other',name:'9А-01',exam_type:'litoge'});
+        await reloadData(); codebook.update({other:'Другая запись'});}""")
     p.click('#screen-list details summary')
     name='Тест <b>Анна</b>'
     code=ev('state.students[0].code')
     p.fill(f'[data-note="{code}"]',name)
     p.click('#save-notes')
-    assert ev("codebook.read()['9А-01']")=='Другая запись'
+    assert ev("codebook.backup().notes.other")=='Другая запись'
+    assert not ev("codebook.read()['9А-01']")
     assert name not in ev('JSON.stringify(__calls)')
     tip=p.locator('#global-tooltip')
     def check_name(target):

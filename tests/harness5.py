@@ -9,7 +9,7 @@ FAKE = re.search(r'FAKE_SUPABASE = r"""([\s\S]*?)"""', src).group(1).replace(
 CHART = re.search(r'CHART_STUB = "(.*)"\n', src).group(1).replace('\\"', '"')
 
 with sync_playwright() as p:
-    b = p.chromium.launch(); page = b.new_page(viewport={'width': 1280, 'height': 900}); errors = []; asked = []
+    b = p.chromium.launch(channel=os.getenv('EGE_CHANNEL') or None); page = b.new_page(viewport={'width': 1280, 'height': 900}); errors = []; asked = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     def route(r):
         u = r.request.url

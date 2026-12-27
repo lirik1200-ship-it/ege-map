@@ -174,7 +174,9 @@ async def main():
                 await page.evaluate("openStudent(state.students[0].id)")
                 # Исправление из истории не затрагивает черновик и другие работы.
                 await page.evaluate("""()=>{
-                  localStorage.setItem(ENTRY_DRAFT_KEY,'{"exam":"other"}');
+                  const id=state.students[0].id;
+                  window.beforeDraft=JSON.stringify({[id]:{studentId:id,exam:state.exam,date:'2026-01-02',values:{t1:'0'}}});
+                  localStorage.setItem(draftKey(state.teacherId,state.exam),beforeDraft);
                   state.students[0].exams[0].comment='Тест';
                   __db.exams.find(e=>e.id===state.students[0].exams[0].id).comment='Тест';
                   window.beforeEdit=JSON.stringify(__db.exams);
@@ -201,9 +203,9 @@ async def main():
                   const row=expected.find(e=>e.id===state.students[0].exams[0].id);
                   (k in row.results?row.results:row.essay)[k]=Number(v);
                   return state.screen==='screen-student' && JSON.stringify(expected)===JSON.stringify(__db.exams) &&
-                    JSON.parse(localStorage.getItem(ENTRY_DRAFT_KEY)).exam==='other';
+                    localStorage.getItem(draftKey(state.teacherId,state.exam))===beforeDraft;
                 }""",[key,new]), 'unexpected change during edit'
-                await page.evaluate("localStorage.removeItem(ENTRY_DRAFT_KEY)")
+                await page.evaluate("localStorage.removeItem(draftKey(state.teacherId,state.exam))")
                 remove = page.locator('#screen-student [data-remove-exam]')
                 assert await remove.count() == 4, 'expected four exam controls'
                 await remove.first.evaluate("button=>button.click()")
