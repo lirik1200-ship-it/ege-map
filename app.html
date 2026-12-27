@@ -3650,10 +3650,10 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeCalc(); });
 // Короткие видеоподсказки: кнопка «?» рядом с неочевидным местом открывает окно с роликом.
 // Ролик загружается только после нажатия. Новая подсказка = запись здесь + tipButton(id) на экране.
 const TIPS={
-  importExcel:{title:"Как загрузить пробники из Excel", file:"tip-01-import-excel", seconds:26,
+  importExcel:{title:"Как загрузить пробники из Excel", file:"tip-01-import-excel", seconds:29,
     text:"Скачайте шаблон своего предмета, впишите баллы и перетащите файл в окно. Строки с ошибками исправьте до импорта: приложение их пропустит."},
   blanks:{title:"Что делать с пустыми клетками", file:"tip-02-blanks",
-    text:"Приложение спросит о пустых клетках при сохранении. От ответа зависит, получит ли работа тестовый балл."},
+    text:"Приложение спросит о пустых клетках при сохранении и при импорте из Excel. От ответа зависит, получит ли работа тестовый балл."},
   kinds:{title:"Полный вариант или набор заданий", file:"tip-03-kinds",
     text:"Тестовый балл и прогноз считаются только по полному варианту. Баллы набора попадают в разбор по заданиям."},
   codes:{title:"Где хранится расшифровка кодов", file:"tip-04-codes",
@@ -6847,31 +6847,6 @@ function renderEntry(preselectId,editing=null){
   const toImport=$("#to-import");
   if(toImport) toImport.onclick=()=>route("screen-import");
 
-  // Окно на странице вместо confirm(): системные окна подавляются во встроенных браузерах соцсетей
-  const askEmpty=n=>new Promise(resolve=>{
-    const modal=document.createElement("div");
-    modal.className="fixed inset-0 z-[9998] bg-ink-900/40 backdrop-blur-sm flex items-center justify-center p-5";
-    modal.setAttribute("role","dialog"); modal.setAttribute("aria-modal","true");
-    modal.innerHTML=`
-      <div class="bg-white rounded-2xl shadow-lift max-w-md w-full p-6">
-        <h2 class="font-display font-extrabold text-xl mb-2">Как учесть пустые клетки?</h2>
-        <p class="text-sm text-ink-500 leading-relaxed mb-5">В работе <b class="text-ink-900">${n} ${plural(n,"пустая клетка","пустые клетки","пустых клеток")}</b>. Если ученик выполнял только часть заданий, сохраните набор. Тогда пропуски не повлияют на результат.</p>
-        <div class="flex flex-col gap-2">
-          <button data-ans="zero" class="min-h-[46px] px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition">Засчитать пустые как 0 и сохранить</button>
-          <button data-ans="set" class="min-h-[46px] px-4 py-2.5 rounded-full bg-white border border-gray-200 hover:border-ink-900 text-sm font-semibold transition">Сохранить как набор заданий</button>
-          <button data-ans="" class="min-h-[44px] px-4 py-2 rounded-full text-ink-500 hover:text-ink-900 text-sm font-semibold transition">Вернуться к вводу</button>
-        </div>
-      </div>`;
-    let done=false;
-    const finish=v=>{ if(done) return; done=true; obs.disconnect(); modal.remove(); resolve(v); };
-    const obs=new MutationObserver(()=>{ if(!modal.isConnected) finish(""); });
-    modal.querySelectorAll("[data-ans]").forEach(b=>b.onclick=()=>finish(b.dataset.ans));
-    modal.onclick=e=>{ if(e.target===modal) finish(""); };
-    document.body.appendChild(modal);
-    obs.observe(document.body,{childList:true});
-    modal.querySelector("[data-ans]").focus();
-  });
-
   if(canEdit) $("#entry-save").onclick=async e=>{
     const btn=e.currentTarget, msg=$("#entry-msg");
     if(btn.dataset.busy) return;   // двойное нажатие не создаёт второго окна и второй записи
@@ -6900,7 +6875,9 @@ function renderEntry(preselectId,editing=null){
       // Полный вариант: пустая клетка — задание не решено, засчитываем 0
       const empty=inputs.filter(i=>i.value===""&&!i.disabled);
       if(empty.length){
-        const ans=await askEmpty(empty.length);
+        const ans=await askEmpty({
+          text:`В работе <b class="text-ink-900">${empty.length} ${plural(empty.length,"пустая клетка","пустые клетки","пустых клеток")}</b>. Если ученик выполнял только часть заданий, сохраните набор. Тогда пропуски не повлияют на результат.`,
+          zero:"Засчитать пустые как 0 и сохранить", back:"Вернуться к вводу"});
         if(!ans){ btn.focus(); return; }
         if(ans==="set"){ entryMode="set"; applyMode(); saveDraft(); isSet=true; }
         else empty.forEach(i=>{ if(i.dataset.task) d.results[i.dataset.task]=0; else d.essay[i.dataset.criterion]=0; });
@@ -6977,7 +6954,7 @@ function csvTemplate(){
     maxRow.join(";"),
     "#Ниже вносите свои данные: одна строка — один пробник одного ученика",
     "#Столбец «класс» необязателен: если оставить пустым, ученик попадёт в «Без класса»",
-    "#Пустая ячейка задания означает, что оно не проверялось, ноль — что получен ноль баллов"
+    "#Ноль означает ноль баллов. О пустых клетках приложение спросит при импорте"
   ];
   return "\uFEFF"+lines.join("\r\n")+"\r\n";
 }
@@ -7396,6 +7373,32 @@ function decodeBytes(buffer){
   }
 }
 
+// Вопрос о пустых клетках: общий для ручного ввода и импорта. Ответ: "zero", "set" или "" (вернуться).
+// Окно на странице вместо confirm(): системные окна подавляются во встроенных браузерах соцсетей
+const askEmpty=({text,zero,back})=>new Promise(resolve=>{
+  const modal=document.createElement("div");
+  modal.className="fixed inset-0 z-[9998] bg-ink-900/40 backdrop-blur-sm flex items-center justify-center p-5";
+  modal.setAttribute("role","dialog"); modal.setAttribute("aria-modal","true");
+  modal.innerHTML=`
+    <div class="bg-white rounded-2xl shadow-lift max-w-md w-full p-6">
+      <h2 class="font-display font-extrabold text-xl mb-2">Как учесть пустые клетки?</h2>
+      <p class="text-sm text-ink-500 leading-relaxed mb-5">${text}</p>
+      <div class="flex flex-col gap-2">
+        <button data-ans="zero" class="min-h-[46px] px-4 py-2.5 rounded-full bg-accent-500 hover:bg-accent-600 text-ink-900 text-sm font-bold transition">${zero}</button>
+        <button data-ans="set" class="min-h-[46px] px-4 py-2.5 rounded-full bg-white border border-gray-200 hover:border-ink-900 text-sm font-semibold transition">Сохранить как набор заданий</button>
+        <button data-ans="" class="min-h-[44px] px-4 py-2 rounded-full text-ink-500 hover:text-ink-900 text-sm font-semibold transition">${back}</button>
+      </div>
+    </div>`;
+  let done=false;
+  const finish=v=>{ if(done) return; done=true; obs.disconnect(); modal.remove(); resolve(v); };
+  const obs=new MutationObserver(()=>{ if(!modal.isConnected) finish(""); });
+  modal.querySelectorAll("[data-ans]").forEach(b=>b.onclick=()=>finish(b.dataset.ans));
+  modal.onclick=e=>{ if(e.target===modal) finish(""); };
+  document.body.appendChild(modal);
+  obs.observe(document.body,{childList:true});
+  modal.querySelector("[data-ans]").focus();
+});
+
 function parseImportText(text,nums){
   const clean=text.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
   const lines=clean.split("\n").filter(l=>l.trim()!=="");
@@ -7479,6 +7482,11 @@ function parseImportText(text,nums){
 
     if(!Object.keys(row.results).length && !Object.keys(row.essay).length)
       row.issues.push("нет ни одного балла");
+    // Пустые клетки, как при ручном вводе: в обнулённые по правилам критерии ставим 0 и о них не спрашиваем
+    CRITERIA_KEYS.forEach(k=>{ if(row.essay[k]===undefined&&criterionZeroReason(k,row.essay)) row.essay[k]=0; });
+    row.empty={tasks:importTasks().filter(t=>row.results[t]===undefined),
+      criteria:CRITERIA_KEYS.filter(k=>row.essay[k]===undefined)};
+    row.emptyCount=row.empty.tasks.length+row.empty.criteria.length;
 
     const dupKey=code.toLowerCase()+"|"+(row.date||"");
     if(seen.has(dupKey)) row.issues.push("строка дублирует предыдущую по коду и дате");
@@ -7535,7 +7543,7 @@ function renderImport(){
           <p>Первый столбец — код ученика, второй — класс, третий — дата пробника. Дальше по одному столбцу на каждое задание${CRITERIA_KEYS.length?` с кратким ответом и на каждый критерий (${escHtml(CRITERIA_KEYS[0])}–${escHtml(CRITERIA_KEYS[CRITERIA_KEYS.length-1])})`:""}.</p>
           <p class="text-ink-500">Название листа, заголовки столбцов и строку «#максимум» не меняйте: по ним приложение узнаёт предмет. Класс можно не заполнять.</p>
           <p>Одна строка — один пробник одного ученика. Несколько дат по одному коду вносите отдельными строками.</p>
-          <p>Пустая ячейка означает, что задание не проверялось. Ноль означает, что ученик получил ноль баллов.</p>
+          <p>Ноль означает, что ученик получил ноль баллов. Если останутся пустые клетки, приложение спросит, как их учесть.</p>
           <p>Дата принимается в виде 20.09.2025 или 2025-09-20.</p>
           <p>Заполненный файл загрузите сюда как есть — сохранять в CSV не нужно.</p>
           <p class="text-ink-500">Строки, начинающиеся со знака решётки (например «#максимум»), при загрузке пропускаются.</p>
@@ -7702,6 +7710,7 @@ function renderImportPreview(parsed,fileName){
                 : r.overwrite?`<span class="text-amber-600">перезапишет существующий пробник</span>`
                 : r.isNew?`<span class="text-brand-600">будет создан новый код</span>`
                 : `<span class="text-emerald-600">готово к импорту</span>`;
+              const gaps=!err&&r.emptyCount?`<span class="block text-ink-500 whitespace-nowrap">${r.emptyCount} ${plural(r.emptyCount,"пустая клетка","пустые клетки","пустых клеток")}</span>`:"";
               return `
               <tr class="${err?"bg-rose-50/40":""}">
                 <td class="px-4 py-1.5 font-mono text-xs tnum text-ink-500">${r.line}</td>
@@ -7710,7 +7719,7 @@ function renderImportPreview(parsed,fileName){
                 <td class="px-3 py-1.5 font-mono text-xs tnum">${r.date?escHtml(formatDate(parseDate(r.date),true)):"—"}</td>
                 <td class="px-3 py-1.5 text-right font-mono text-xs tnum">${err?"—":r.primary}</td>
                 <td class="px-3 py-1.5 text-right font-mono text-xs tnum">${err?"—":escHtml(r.scoreText)}</td>
-                <td class="px-4 py-1.5 text-xs">${status}</td>
+                <td class="px-4 py-1.5 text-xs">${status}${gaps}</td>
                 <td class="px-3 py-1.5"><button type="button" data-row-detail="${idx}" class="text-xs font-semibold text-ink-900 underline underline-offset-2 whitespace-nowrap">${err?"скрыть":"показать"}</button></td>
               </tr>
               <tr class="${err?"":"hidden"}" data-detail="${idx}"><td colspan="8" class="px-4 py-3 bg-paper">${importScoreChips(r)}</td></tr>`;}).join("")}
@@ -7740,6 +7749,15 @@ function renderImportPreview(parsed,fileName){
     const btn=e.currentTarget, msg=$("#import-msg");
     btn.disabled=true;
     msg.className="text-xs text-ink-500";
+    const gapRows=good.filter(r=>r.emptyCount);
+    let emptyAns="";
+    if(gapRows.length){
+      const n=gapRows.length, lines=gapRows.map(r=>r.line);
+      emptyAns=await askEmpty({
+        text:`Пустые клетки есть в <b class="text-ink-900">${n} ${plural(n,"работе","работах","работах")}</b> (${plural(n,"строка","строки","строки")} ${lines.length>8?lines.slice(0,8).join(", ")+" и ещё "+(lines.length-8):lines.join(", ")}). ${n>1?"Если ученики выполняли":"Если ученик выполнял"} только часть заданий, сохраните набор. Тогда пропуски не повлияют на результат.${n>1?" Ответ применится ко всем этим работам.":""}`,
+        zero:"Засчитать пустые как 0 и импортировать", back:"Вернуться к файлу"});
+      if(!emptyAns){ btn.disabled=false; btn.focus(); return; }
+    }
     let saved=0, failed=0, firstSaved=null;
     const failedLines=[];
 
@@ -7765,7 +7783,10 @@ function renderImportPreview(parsed,fileName){
         const id=byCode.get(r.code.toLowerCase());
         msg.textContent=`Сохраняем ${i+1} из ${good.length}…`;
         if(!id){ failed++; failedLines.push(r.line); continue; }
-        try{ await api.saveExam(id,r.date,r.results,r.essay); saved++; if(!firstSaved) firstSaved=id; }
+        const isSet=Boolean(r.emptyCount)&&emptyAns==="set";
+        const results={...r.results}, essay={...r.essay};
+        if(r.emptyCount&&!isSet){ r.empty.tasks.forEach(t=>results[t]=0); r.empty.criteria.forEach(k=>essay[k]=0); }
+        try{ await api.saveExam(id,r.date,results,essay,"",isSet); saved++; if(!firstSaved) firstSaved=id; }
         catch(err){ failed++; failedLines.push(r.line); }
       }
 

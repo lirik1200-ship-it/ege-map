@@ -41,6 +41,35 @@ with sync_playwright() as p:
       return {nums:it.nums,line:parseImportText(text,[3,4]).rows[0].line}}""")
     assert nums == {'nums': [3], 'line': 4}, nums
 
+    # 2а. Пустые клетки при импорте: приложение спрашивает, ответ меняет сохранение; полная работа из того же файла не меняется
+    imp = """([d,gap])=>{const t=examImportSpec(state.exam).tasks;route('screen-import');
+      const row=(c,g)=>['11Б-'+c,'11Б',d,...t.map((_,i)=>g&&i<3?'':1)].join(';');
+      renderImportPreview(parseImportText([['код','класс','дата',...t].join(';'),row('01',0),row('02',gap)].join('\\n')),'11Б.csv')}"""
+    saved = "d=>window.__db.exams.filter(e=>e.exam_date===d).map(e=>[Boolean(e.results._set),e.results['1']??null,e.results['4']])"
+    page.evaluate("switchExam('physege')"); n0 = page.evaluate("window.__db.exams.length")
+    page.evaluate(imp, ['21.12.2026', 1]); assert '3 пустые клетки' in page.inner_text('#import-result')
+    page.click('#do-import'); page.wait_for_timeout(200)
+    ask = page.inner_text('[role=dialog]:has([data-ans])'); assert 'в 1 работе (строка 3)' in ask, ask
+    page.click('[data-ans=""]'); page.wait_for_timeout(200)
+    assert page.evaluate("window.__db.exams.length") == n0 and page.locator('#do-import').is_enabled() and page.locator('[data-ans]').count() == 0
+    page.click('#do-import'); page.click('[data-ans=zero]'); page.wait_for_timeout(500)
+    assert 'Импортировано 2' in page.inner_text('#import-msg')
+    assert page.evaluate(saved, '2026-12-21') == [[False, 1, 1], [False, 0, 1]], page.evaluate(saved, '2026-12-21')
+    page.evaluate(imp, ['22.12.2026', 1]); page.click('#do-import'); page.click('[data-ans=set]'); page.wait_for_timeout(500)
+    assert page.evaluate(saved, '2026-12-22') == [[False, 1, 1], [True, None, 1]], page.evaluate(saved, '2026-12-22')
+    shown = page.evaluate("state.students.find(s=>s.code==='11Б-02').exams.map(e=>[e.key,Boolean(e.isSet),e.secondary===null])")
+    assert ['2026-12-21', False, False] in shown and ['2026-12-22', True, True] in shown, shown
+    page.evaluate(imp, ['23.12.2026', 0]); page.click('#do-import'); page.wait_for_timeout(400)   # пустых клеток нет, вопроса тоже нет
+    assert page.locator('[data-ans]').count() == 0 and len(page.evaluate(saved, '2026-12-23')) == 2
+    # Число пустых клеток во всех экзаменах то же, что в форме ручного ввода; обнулённые критерии не считаются
+    for ex in page.evaluate("Object.keys(EXAMS)"):
+        r = page.evaluate("""ex=>{switchExam(ex);route('screen-entry');const n=document.querySelectorAll('#screen-entry input[data-task],#screen-entry input[data-criterion]').length;
+          const sp=examImportSpec(ex),x=parseImportText(`код;дата;${sp.tasks[0]||sp.crit[0]}\\nА-1;20.12.2026;${sp.tasks.length?1:sp.maxC(sp.crit[0])}`);return [n-1,x.rows[0].emptyCount]}""", ex)
+        assert r[0] == r[1] > 0, (ex, r)
+    lock = page.evaluate("""()=>{switchExam('ege');const t=examImportSpec('ege').tasks;const f=k=>{const r=parseImportText(`код;дата;${t[0]};К1\\nА-1;20.12.2026;1;${k}`).rows[0];return [r.empty.criteria,r.essay['К2']??null]};return [f(1),f(0)]}""")
+    assert 'К2' in lock[0][0] and lock[0][1] is None and not {'К2', 'К3'} & set(lock[1][0]) and lock[1][1] == 0, lock
+    page.evaluate("switchExam('physege')")
+
     # 3. Видеоподсказка: ролик не запрашивается заранее, окно открывается, закрывается, приглашение больше не показывается
     page.evaluate("route('screen-import')"); assert page.locator('[data-tip-hint]').count() == 1 and not asked, asked
     page.click('[data-tip-hint] [data-tip]'); page.wait_for_timeout(200)
