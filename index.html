@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ЕГЭ_Map — аналитика пробников ЕГЭ и ОГЭ для учителей</title>
 <meta name="description" content="Аналитика пробников ЕГЭ и ОГЭ для учителей и репетиторов: ввод баллов по заданиям, импорт из шаблона Excel, пробелы каждого ученика и отчёты родителям. 3 ученика бесплатно.">
@@ -27,23 +28,7 @@
 <meta name="twitter:image" content="https://ege-map.ru/og-image.png?v=2">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Это бесплатно?","acceptedAnswer":{"@type":"Answer","text":"Бесплатный кабинет — до 3 учеников, далее — платные тарифы."}},{"@type":"Question","name":"Нужна ли регистрация?","acceptedAnswer":{"@type":"Answer","text":"Демо-класс открыт без регистрации. Для своего класса укажите почту, придумайте пароль и подтвердите почту по ссылке из письма. Ученику достаточно личной ссылки от учителя."}},{"@type":"Question","name":"Какие экзамены поддерживаются?","acceptedAnswer":{"@type":"Answer","text":"Сейчас в формате ЕГЭ и ОГЭ поддерживаются: Русский язык, Математика: ОГЭ и базовая ЕГЭ, Литература, География, Биология, Химия, Физика, Информатика. Это все предметы, у которых в 2027 году не изменилось количество баллов. Официальной шкалы перевода тестовых баллов для профильной математики и истории пока нет, поэтому мы не включили их, чтобы исключить неточность перевода."}},{"@type":"Question","name":"Откуда берутся таблицы перевода баллов?","acceptedAnswer":{"@type":"Answer","text":"ЕГЭ считается по шкале 2026 года, ОГЭ — по рекомендациям Рособрнадзора 2026 года; в регионах границы могут отличаться, и приложение об этом предупреждает."}},{"@type":"Question","name":"Можно ли работать с несколькими классами?","acceptedAnswer":{"@type":"Answer","text":"Да: ученики делятся на классы с отдельной статистикой, а форматы можно смешивать — 11А на ЕГЭ по русскому, 11Б на литературе, 9В на ОГЭ. Стоит понимать, покупая тариф 30 учеников, вы можете распределить их по разным классам, например, 5 на ЕГЭ по русскому языку и 25 на ЕГЭ по литературе"}},{"@type":"Question","name":"Подойдёт ли репетитору / родителю?","acceptedAnswer":{"@type":"Answer","text":"Да. Репетитору удобны карточка ученика, зоны развития и прогноз с диапазоном, родителю — отчёт по блокам заданий вместо общих слов о результате."}},{"@type":"Question","name":"Работает ли на телефоне?","acceptedAnswer":{"@type":"Answer","text":"Да, приложение открывается в браузере телефона и планшета — баллы можно вносить прямо на уроке, сразу после проверки работы."}},{"@type":"Question","name":"Что делать, если критерии ФИПИ изменились?","acceptedAnswer":{"@type":"Answer","text":"Критерии и шкалы заданы конфигурацией, поэтому новая версия появляется без переустановки, а прежние пробники пересчитываются по новым правилам."}},{"@type":"Question","name":"Можно ли выгрузить данные?","acceptedAnswer":{"@type":"Answer","text":"Отчёты по ученику и классу можно скачать в PDF или HTML. В Excel доступны результаты за одну дату или за все пробники. По умолчанию в таблице коды. Имена из локальной расшифровки можно добавить при выгрузке."}},{"@type":"Question","name":"Как оплатить?","acceptedAnswer":{"@type":"Answer","text":"Выберите пакет в разделе «Тарифы» и нажмите «Оплатить» — откроется защищённая форма ЮMoney, оплата банковской картой. Тариф включается автоматически сразу после оплаты, обычно в течение минуты."}},{"@type":"Question","name":"Не хватило пары мест?","acceptedAnswer":{"@type":"Answer","text":"Докупите от 1 до 5 мест к текущему пакету прямо в кабинете — 149 ₽ за место. Они действуют до 30 июня, как и пакет."}},{"@type":"Question","name":"Что будет после 30 июня?","acceptedAnswer":{"@type":"Answer","text":"Пакет действует до 30 июня текущего учебного года, независимо от даты покупки. Купленное с 1 июня действует до конца следующего учебного года. После этой даты доступ вернётся к бесплатному тарифу, все внесённые данные сохранятся."}},{"@type":"Question","name":"Как подключить уведомления во ВКонтакте или Telegram?","acceptedAnswer":{"@type":"Answer","text":"На странице ученика выберите канал. Во ВКонтакте подтвердите подписку в диалоге с сообществом. В Telegram запустите бота по ссылке из кабинета. Для отписки напишите «Стоп» во ВКонтакте или отправьте /stop в Telegram."}}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ЕГЭ_Map","applicationCategory":"EducationalApplication","operatingSystem":"Web","url":"https://ege-map.ru/","offers":{"@type":"Offer","price":"0","priceCurrency":"RUB","description":"3 ученика бесплатно"},"author":{"@type":"Person","name":"Кирилл Минкин"}}</script>
-<script>
-/* Яндекс.Метрика: впишите номер счётчика. Цели (JS-события): demo, pay, support */
-window.YM_ID = 0;
-(function () {
-  if (window.YM_ID) {
-    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");
-    ym(window.YM_ID, "init", { clickmap: true, trackLinks: true, accurateTrackBounce: true });
-  }
-  document.addEventListener("click", function (e) {
-    if (!window.YM_ID || !window.ym) return;
-    var a = e.target.closest && e.target.closest("a"); if (!a) return;
-    var u = a.getAttribute("href") || "";
-    var g = /demo=1/.test(u) ? "demo" : /buy=/.test(u) ? "pay" : /t\.me\/ege_minkin|max\.ru\/u\/|mailto:/.test(u) ? "support" : "";
-    if (g) ym(window.YM_ID, "reachGoal", g);
-  }, true);
-})();
-</script>
+<style>html:not(.analytics-settings-ready) [data-analytics-settings]{display:none!important}</style>
 <script defer src="./funnel.js"></script>
 <script src="./support.js"></script>
 </head>
@@ -1373,7 +1358,7 @@ window.YM_ID = 0;
     </div>
     <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 36px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.1); font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: rgba(255,255,255,.35)">
       <span>© 2026 ЕГЭ_Map · Минкин К. С., самозанятый, ИНН 323503090134</span>
-      <span style="display: flex; flex-wrap: wrap; gap: 6px 18px"><a href="{{ offerUrl }}" target="_blank" rel="noopener" style="color: rgba(255,255,255,.55)" style-hover="color: #00FDFF">Оферта</a><a href="{{ privacyUrl }}" target="_blank" rel="noopener" style="color: rgba(255,255,255,.55)" style-hover="color: #00FDFF">Политика обработки данных</a><a href="{{ consentUrl }}" target="_blank" rel="noopener" style="color: rgba(255,255,255,.55)" style-hover="color: #00FDFF">Согласие</a></span>
+      <span style="display: flex; flex-wrap: wrap; gap: 6px 18px"><button type="button" data-analytics-settings="" style="color: white; font: inherit; border: 0; background: transparent; padding: 0; cursor: pointer">Настройки аналитики</button><a href="{{ offerUrl }}" target="_blank" rel="noopener" style="color: rgba(255,255,255,.55)" style-hover="color: #00FDFF">Оферта</a><a href="{{ privacyUrl }}" target="_blank" rel="noopener" style="color: rgba(255,255,255,.55)" style-hover="color: #00FDFF">Политика обработки данных</a><a href="{{ consentUrl }}" target="_blank" rel="noopener" style="color: rgba(255,255,255,.55)" style-hover="color: #00FDFF">Согласие</a></span>
     </div>
   </div>
 

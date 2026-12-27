@@ -134,6 +134,7 @@ def excel(p):
 def journey(p,case):
     p.goto(base+'/?'+ '&'.join(k+'='+v for k,v in tags.items())+('&plan=standard&reset=1' if case=='school' else ''))
     p.wait_for_selector('[data-m=hero-demo]')
+    p.click('#agree')
     check(p,'landing')
     expected=['visit']
     if case=='school':
@@ -193,7 +194,7 @@ def journey(p,case):
     p.wait_for_selector('#first-class')
     check(p,'first')
     expect(p.locator('#first-class')).to_be_in_viewport()
-    expected+=['signup_start','signup_complete']
+    expected+=['signup_start','signup_requested','signup_complete']
     if case=='excel':
         excel(p)
         expected.append('import_open')
@@ -214,17 +215,18 @@ def journey(p,case):
     check(p,'pricing')
     expected+=['class_created','first_student','first_exam','analysis_view','report_view','pricing_interest']
     assert events(p)==[dict(name=k,tags=tags) for k in expected],events(p)
-    assert not p.context.cookies()
+    assert [c['name'] for c in p.context.cookies()]==['ege_choice']
 
 def edges(p):
     p.goto(base+'/app.html?s=private&utm_source=vk')
     assert events(p)==[]
     p.goto(base+'/app.html?signup=1&utm_source=telegram&utm_content=11A-01&utm_term=ivan&email=private')
+    p.click('#agree')
     p.evaluate("sessionStorage.previewMail='1'")
     p.click('[data-stage=oge]')
     signup(p)
     expect(p.locator('#auth-msg')).to_contain_text('Проверьте почту')
-    assert [e['name'] for e in events(p)]==['visit','signup_start']
+    assert [e['name'] for e in events(p)]==['visit','signup_start','signup_requested']
     p.evaluate("sessionStorage.previewLogin='1'")
     p.goto(base+'/app.html?confirmed=1#type=signup')
     p.wait_for_selector('#first-class')
@@ -240,7 +242,7 @@ def edges(p):
     assert p.evaluate('__db.students.length')==0
     p.click('#codes-plans')
     expect(p.locator('#screen-pricing')).to_contain_text('Стандарт')
-    expected=['visit','signup_start','signup_complete','class_created','pricing_interest']
+    expected=['visit','signup_start','signup_requested','signup_complete','class_created','pricing_interest']
     assert events(p)==[dict(name=k,tags={'utm_source':'telegram'}) for k in expected],events(p)
     p.goto(base+'/?utm_source=vk&utm_content=c20')
     p.get_by_role('button',name=re.compile('^11А-04 ')).click()

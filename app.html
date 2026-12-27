@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ЕГЭ_Map · Аналитика пробных экзаменов в одном месте</title>
 <meta name="description" content="Аналитика пробных экзаменов ЕГЭ и ОГЭ: результаты по заданиям, прогноз и зоны роста для каждого ученика.">
+<meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#00FDFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C1212" media="(prefers-color-scheme: dark)">
@@ -340,6 +341,7 @@ body.theme-v2:not(.on-auth) main .bg-amber-50.rounded-2xl button:hover{backgroun
     <div class="max-w-6xl mx-auto px-5 pt-8 pb-6">
       <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-8">
         <div id="footer-channels"></div>
+        <button hidden data-analytics-settings class="text-sm font-semibold underline">Настройки аналитики</button>
         <div id="footer-links" class="flex flex-col sm:flex-row gap-8 sm:gap-16"></div>
       </div>
       <div class="mt-8 pt-5 border-t border-gray-100 flex flex-col md:flex-row md:items-start md:justify-between gap-4 text-xs text-ink-700 leading-relaxed">
@@ -4102,6 +4104,7 @@ function renderAuth(){
       });
       btn.disabled=false; btn.textContent="Зарегистрироваться";
       if(error){ say(authErrorRu(error.message)); return; }
+      window.egeTrack?.("signup_requested");
       recordConsent(data.session?.user?.id||data.user?.id);
       authPass=passEl.value="";
       if(data.session){
@@ -4152,6 +4155,7 @@ function renderAuth(){
 
 let leaving=false;
 function clearTeacherSession(){
+  window.egeEndVisit?.();
   const owner=state.teacherId;
   window.onbeforeunload=null;
   hideTooltip();
