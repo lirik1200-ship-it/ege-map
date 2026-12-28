@@ -3535,7 +3535,7 @@ const HELP_STEPS=[
    action:{label:"Открыть вкладку «Класс» →", screen:"screen-group"},
    visual:`<video controls preload="none" playsinline poster="./video/instr-04-smotrite-razbor.jpg" class="mt-3 mb-1 w-full rounded-2xl bg-ink-900 aspect-video" aria-label="Видео-инструкция: как смотреть разбор ученика и класса"><source src="./video/instr-04-smotrite-razbor.mp4" type="video/mp4"></video>`},
   {icon:"5", title:"Скачайте отчёт для родителей",
-   body:`Чтобы скачать отчёт, откройте карточку ученика, затем нажмите на кнопку «Отчёт для родителей». Отчёт оформлен как документ (шапка, знак, ваши контакты внизу), с прогнозом и зонами роста — его можно сразу переслать родителям.¶Какой файл выбрать? **PDF** — готовый документ, он одинаково открывается на любом компьютере и телефоне, его удобно печатать и пересылать. Однако учтите, что поля в таком отчёте могут немного съезжать из-за объёма. Мы рекомендуем выбирать **HTML** — та же страница, но она открывается в браузере, как сайт (дважды щёлкните по файлу).¶У класса целиком — такая же пара кнопок на вкладке «Класс», один файл сразу на всех. Отчёт можно и просто скопировать текстом, без скачивания.`,
+   body:`Чтобы скачать отчёт, откройте карточку ученика, затем нажмите на кнопку «Отчёт для родителей». Отчёт оформлен как документ с прогнозом и зонами роста — его можно сразу переслать родителям.¶Какой файл выбрать? **PDF** — готовый документ, он одинаково открывается на любом компьютере и телефоне, его удобно печатать и пересылать. Однако учтите, что поля в таком отчёте могут немного съезжать из-за объёма. Мы рекомендуем выбирать **HTML** — та же страница, но она открывается в браузере, как сайт (дважды щёлкните по файлу).¶У класса целиком — такая же пара кнопок на вкладке «Класс», один файл сразу на всех. Отчёт можно и просто скопировать текстом, без скачивания.`,
    action:{label:"Открыть карточку первого ученика →", screen:"screen-list", sel:".student-card"},
    visual:`<video controls preload="none" playsinline poster="./video/instr-05-otchety.jpg" class="mt-3 mb-1 w-full rounded-2xl bg-ink-900 aspect-video" aria-label="Видео-инструкция: отчёты для родителей и класса"><source src="./video/instr-05-otchety.mp4" type="video/mp4"></video><div class="mt-3 flex items-center gap-2 text-xs">
       <span class="px-3 py-1.5 rounded-full bg-accent-500 text-ink-900 font-bold">Скачать PDF</span>
@@ -5373,8 +5373,7 @@ function renderGroup(){
       .concat(g.weakest.map((r,i)=>{
         const t=EGE_TOPICS[r.task]||{title:"Задание "+r.task,review:""};
         return `${i+1}. Задание ${r.task} — ${t.title}. Успешность ${Math.round(r.rate*100)}%. ${t.review}`;
-      }))
-      .concat(["",`${AUTHOR.name} · ${AUTHOR.brand}`,`Telegram: ${AUTHOR.channel}`,`MAX: ${AUTHOR.maxChannel}`]).join("\n");
+      })).join("\n");
     const ok=await copyText(text);
     $("#plan-msg").textContent=ok?"План скопирован":"Скопировать не удалось";
     setTimeout(()=>{$("#plan-msg").textContent="";},2200);
@@ -5430,7 +5429,6 @@ function groupReportText(g,examLabel,groupName){
       lines.push(`  ${part.block} — ${Math.round(part.rate*100)}% (средний ${part.avg} из ${part.max}, разброс ${part.min}–${part.max_value}).${w?` Слабее всего ${w.key} — ${w.title}.`:""}`);
     });
   }
-  lines.push(``,`———`,`${AUTHOR.name} · ${AUTHOR.brand}`,`Telegram: ${AUTHOR.channel}`,`MAX: ${AUTHOR.maxChannel}`,`ВКонтакте: ${AUTHOR.vk}`);
   return lines.join("\n");
 }
 
@@ -5461,10 +5459,8 @@ function groupReportDocument(g,examLabel,images,groupName){
  .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
  .low{color:#B91C1C;font-weight:600}
  ol{padding-left:18px} li{margin-bottom:9px;font-size:13px}
- .author{margin-top:24px;padding:16px 18px;border-radius:14px;background:#E4FDFE;border-left:4px solid #00A9B0;font-size:13px}
- .author a{color:#0C0C0A;font-weight:600;text-decoration:none}
  .note{font-size:11px;color:#6B7280;border-top:1px solid #E5E7EB;padding-top:10px;margin-top:20px}
- tr{page-break-inside:avoid} h2{page-break-after:avoid} .kpi,.charts,.author{page-break-inside:avoid}
+ tr{page-break-inside:avoid} h2{page-break-after:avoid} .kpi,.charts{page-break-inside:avoid}
  @media print{body{margin:0} .charts img{max-width:330px}}
  /* обновлённое оформление отчётов: в стиле приложения */
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -5494,8 +5490,6 @@ function groupReportDocument(g,examLabel,images,groupName){
  td.green{background:#D9F6E5;color:#17804D} td.amber{background:#FFF0BF;color:#9A6A06}
  td.red{background:#FCE1E4;color:#D2394A} td.gray{background:#F1F3F3;color:#9AA4A3}
  td.low,.low{color:#D2394A}
- .author{background:#0C0C0A;color:#fff;border-left:0;border-radius:18px;padding:18px 20px}
- .author a{color:#D7F205}
  .note{border-top:1.5px solid #E1EBEB}
 </style></head><body>
 <div class="hero">
@@ -5589,10 +5583,6 @@ ${g.essayParts.map(part=>{
   </table>
   <p style="font-size:12px;color:#6B7280">Ниже всех по этой части: ${escHtml(part.low.join(", "))}</p>`;}).join("")}`:""}
 
-<div class="author">
-  <b>${escHtml(AUTHOR.name)}</b> — подготовка к ${escHtml(EXAMS[state.exam].fullName)}. ${escHtml(AUTHOR.brand)}<br>
-  <a href="${escAttr(AUTHOR.channel)}">Telegram</a> · <a href="${escAttr(AUTHOR.maxChannel)}">MAX</a> · <a href="${escAttr(AUTHOR.vk)}">ВКонтакте</a>
-</div>
 <p class="note">В отчёте используются коды учеников и шкала 2026 года. ${escHtml(EXAMS[state.exam].passNote)}.${(state.exam==="oge"||state.exam==="mathoge")?" Отметка выставлена по федеральной шкале Рособрнадзора, регион вправе установить свои границы.":""}</p>
 </body></html>`;
 }
@@ -5641,7 +5631,6 @@ function openGroupReport(g,examLabel,groupName){
   modal.innerHTML=`
     <div class="bg-white rounded-2xl shadow-lift max-w-lg w-full p-6">
       <div class="flex items-center gap-3 mb-4">
-        ${avatarMarkup("w-9 h-9","text-[13px]")}
         <div>
           <h2 class="font-display font-extrabold text-lg leading-tight">Отчёт по классу готов</h2>
           <p class="text-xs text-ink-500">Класс «${escHtml(groupName)}» · выборка — ${escHtml(examLabel)}</p>
@@ -6296,13 +6285,7 @@ function reportText(student,s,fc,weakest,essay){
     essay.blocks.forEach(b=>lines.push(`  ${b.block} — ${b.last} из ${b.max} в последней работе, средний ${b.avg}, за всё время ${Math.round(b.rate*100)}%.`));
     if(w) lines.push(`Основная потеря — ${w.key} (${w.meta.title}), ${Math.round(w.rate*100)}% от возможного. ${w.meta.review}`);
   }
-  lines.push(``,`Ориентир: ${EXAMS[state.exam].passNote}.`,
-    ``,`———`,
-    `${AUTHOR.name} · ${AUTHOR.brand}`,
-    `${AUTHOR.tagline}`,
-    `Telegram: ${AUTHOR.channel}`,
-    `MAX: ${AUTHOR.maxChannel}`,
-    `ВКонтакте: ${AUTHOR.vk}`);
+  lines.push(``,`Ориентир: ${EXAMS[state.exam].passNote}.`);
   return lines.join("\n");
 }
 
@@ -6349,9 +6332,7 @@ function reportDocument(student,s,fc,weakest,essay,images){
  td.red{background:#FEE2E2;color:#B91C1C} td.gray{background:#F3F4F6;color:#9CA3AF}
  td.low{color:#B91C1C;font-weight:700}
  .note{font-size:11px;color:#6B7280;border-top:1px solid #E5E7EB;padding-top:10px;margin-top:24px}
- .author{margin-top:22px;padding:16px 18px;border-radius:14px;background:#E4FDFE;border-left:4px solid #00A9B0;font-size:13px}
- .author a{color:#0C0C0A;font-weight:600;text-decoration:none}
- tr{page-break-inside:avoid} h2{page-break-after:avoid} .kpi,.author{page-break-inside:avoid}
+ tr{page-break-inside:avoid} h2{page-break-after:avoid} .kpi{page-break-inside:avoid}
  @media print{body{margin:0}}
  /* обновлённое оформление отчётов: в стиле приложения */
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -6381,8 +6362,6 @@ function reportDocument(student,s,fc,weakest,essay,images){
  td.green{background:#D9F6E5;color:#17804D} td.amber{background:#FFF0BF;color:#9A6A06}
  td.red{background:#FCE1E4;color:#D2394A} td.gray{background:#F1F3F3;color:#9AA4A3}
  td.low,.low{color:#D2394A}
- .author{background:#0C0C0A;color:#fff;border-left:0;border-radius:18px;padding:18px 20px}
- .author a{color:#D7F205}
  .note{border-top:1.5px solid #E1EBEB}
 </style></head><body>
 <div class="hero">
@@ -6499,12 +6478,6 @@ ${essay.rows.length?`<table class="grid">
   </tbody>
 </table>`:""}
 ${worst?`<p style="font-size:14px"><b>${worst.key} — ${escHtml(worst.meta.title)}</b> · ${Math.round(worst.rate*100)}% от возможного.<br>${escHtml(worst.meta.review)}</p>`:""}`:""}
-<div class="author">
-  <b>${escHtml(AUTHOR.name)}</b> — подготовка к ${escHtml(EXAMS[state.exam].fullName)}. ${escHtml(AUTHOR.brand)}<br>
-  <a href="${escAttr(AUTHOR.channel)}">Telegram</a> ·
-  <a href="${escAttr(AUTHOR.maxChannel)}">MAX</a> ·
-  <a href="${escAttr(AUTHOR.vk)}">ВКонтакте</a>
-</div>
 <p class="note">${escHtml(EXAMS[state.exam].passNote)}. Прогноз не гарантирует результат экзамена.${(state.exam==="oge"||state.exam==="mathoge")?" Отметка выставлена по федеральной шкале Рособрнадзора, регион вправе установить свои границы.":""}</p>
 </body></html>`;
 }
@@ -6637,10 +6610,9 @@ function openReport(student,s,fc,weakest,essay){
   modal.innerHTML=`
     <div class="bg-white rounded-2xl shadow-lift max-w-lg w-full p-6">
       <div class="flex items-center gap-3 mb-4">
-        ${avatarMarkup("w-9 h-9","text-[13px]")}
         <div>
           <h2 class="font-display font-extrabold text-lg leading-tight">Отчёт готов</h2>
-          <p class="text-xs text-ink-500">${escHtml(AUTHOR.brand)} · контакты добавлены в файл</p>
+          <p class="text-xs text-ink-500">Вместо имени в файле стоит код ученика</p>
         </div>
       </div>
       <textarea id="report-text" readonly class="w-full h-52 text-[13px] leading-relaxed bg-paper rounded-xl p-4 border border-gray-200 resize-none">${escHtml(text)}</textarea>
