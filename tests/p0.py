@@ -108,7 +108,7 @@ def imports(page):
         "name":"test.csv", "mimeType":"text/csv", "buffer":text.encode()})
     upload("код;дата;1\nА-1;01.12.2026;1?\nА-2;01.12.2026;0")
     page.wait_for_selector('#do-import:enabled')
-    assert "целое число" in page.locator('#import-result').inner_text()
+    assert "Целое от" in page.locator('#import-result').inner_text()
     upload("код;дата;1;1\nА-1;01.12.2026;0;1")
     page.wait_for_selector('#import-result:has-text("повторяется")')
     assert not page.locator('#do-import').count()
@@ -122,10 +122,57 @@ def imports(page):
     assert not page.locator('#do-import,[data-book-item]').count()
 
 
+def entry(page):
+    page.evaluate("""async() => {
+      switchExam('ege');
+      await api.addStudents([{code:'11А-01',classId:null}]);
+      await reloadData();
+      route('screen-entry');
+      renderEntry(state.students[0].id);
+    }""")
+    first = page.locator('input[data-task="1"]')
+    second = page.locator('input[data-task="2"]')
+    criterion = page.locator('input[data-criterion="К1"]')
+    save = page.locator('#entry-save')
+    for width in (320,390,768,1440):
+        page.set_viewport_size({"width":width,"height":800})
+        first.fill("9")
+        assert first.input_value()=="9" and first.get_attribute('aria-invalid')=='true'
+        hint = page.locator('#'+first.get_attribute('aria-describedby'))
+        assert hint.is_visible() and "1" in hint.inner_text() and save.is_disabled()
+        assert hint.evaluate("el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth")
+        assert page.locator('#entry-primary').inner_text()=="0"
+        first.press("Enter")
+        assert first.evaluate("el=>document.activeElement===el") and second.input_value()==""
+        page.keyboard.press("1")
+        assert first.input_value()=="1" and second.evaluate("el=>document.activeElement===el")
+        assert save.is_enabled() and not hint.count()
+    for value in ["1/2","0,5","1?","-1","1.5","9"]:
+        criterion.fill(value)
+        assert criterion.input_value()==value and save.is_disabled()
+        second.fill("1")
+        assert criterion.get_attribute("aria-invalid")=="true" and save.is_disabled()
+    page.locator('[data-entry-mode="set"]').click()
+    page.evaluate("renderEntry(state.students[0].id)")
+    assert criterion.input_value()=="9" and save.is_disabled()
+    page.evaluate("document.querySelector('#entry-save').onclick({currentTarget:document.querySelector('#entry-save')})")
+    assert criterion.evaluate("el=>document.activeElement===el")
+    criterion.fill("1")
+    assert save.is_enabled()
+    first.fill("9")
+    page.locator('#entry-clear').click()
+    assert save.is_enabled() and not page.locator('.entry-error').count()
+    first.fill("0")
+    second.fill("1")
+    save.click()
+    page.wait_for_function("state.students[0].exams.length===1")
+    assert page.evaluate("state.students[0].exams[0].scores")=={"1":0,"2":1}
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("EGE_CHANNEL", "chrome"))
-        for test in (literature,coverage,imports,):
+        for test in (literature,coverage,imports,entry,):
             page = browser.new_page(service_workers="block")
             page.route("**/*", intercept)
             errors = []
