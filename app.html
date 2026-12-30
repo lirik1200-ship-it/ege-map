@@ -1833,11 +1833,8 @@ const directTasks = () => KNOWN_TASKS.filter(t=>!EGE_TOPICS[t].derived);
 const maxScoreFor = t => (EGE_TOPICS[t] ? EGE_TOPICS[t].max : 1);
 const blockMax = b => CRITERIA_KEYS.filter(k=>ESSAY_CRITERIA[k].block===b).reduce((s,k)=>s+ESSAY_CRITERIA[k].max,0);
 
-// Официальные зависимости между критериями (по критериям оценивания ФИПИ): низкий
-// балл по «входному» критерию обнуляет производные от него. Проверено по демоверсиям
-// ЕГЭ-2027 по русскому языку и литературе; для ОГЭ (СК1, LITOGE) нет опубликованной
-// демоверсии — правила добавлены по структурной аналогии и требуют перепроверки,
-// когда такая демоверсия появится.
+// Зависимости критериев. Задание 5 ОГЭ по литературе сверено с демоверсиями
+// ФИПИ 2026 и 2027, с. 14–16. Правила других профилей проверяются отдельно.
 function singleTriggerFires(t,essay){
   const v=essay[t.key];
   return v!==undefined && v<=t.max;
