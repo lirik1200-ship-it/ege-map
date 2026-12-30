@@ -53,10 +53,42 @@ def literature(page):
     assert field(7).is_enabled() and field(7).input_value() == "1"
 
 
+def coverage(page):
+    page.evaluate("""() => {
+      applyExam('ege');
+      const max = obj => Object.fromEntries(Object.entries(obj).filter(([,v])=>!v.derived).map(([k,v])=>[k,v.max]));
+      const full = buildExam({date:'2026-12-01',results:max(EXAMS.ege.tasks),essay:max(ESSAY_CRITERIA)});
+      const one = buildExam({date:'2026-12-02',results:{_set:true},essay:{К1:1}});
+      const st = {code:'А-1',id:'a',exams:[full,one]}, er=essayReport(st);
+      const check=(v,msg)=>{if(!v) throw Error(msg)};
+      check(er.count===1 && er.avg===22 && er.last===22 && er.delta===null,'totals');
+      check(er.rows[0].attempts===2 && er.rows[1].attempts===1,'attempts');
+      check(er.blocks.find(b=>b.block==='Грамотность').last===12,'grammar');
+      const s=summarize(st), fc=forecast(st,weaknessReport(st,KNOWN_TASKS));
+      const partial=essayReport({...st,exams:[one]});
+      check(partial.last===null && partial.avg===null && !partial.count,'partial');
+      for(const report of [er,partial]){
+        const text=reportText(st,s,fc,[],report), doc=reportDocument(st,s,fc,[],report,{}), screen=essayMarkup(report);
+        for(const str of [text,doc])check(str.includes('Последняя полная проверка — 22 из 22')===!!report.count,'summary');
+        check(screen.includes('Все критерии')===!!report.count,'screen');
+        for(const str of [text,doc,screen])check(str.includes('К1')&&!/NaN|>null<|>undefined</.test(str),'cells');
+      }
+      const zero=buildExam({date:'2026-12-03',results:{_set:true},essay:Object.fromEntries(CRITERIA_KEYS.map(k=>[k,0]))});
+      const z=essayReport({exams:[full,one,zero]});
+      check(z.last===0 && z.count===2 && z.avg===11 && z.delta===-22,'zero');
+      const g=groupReport([{...st,exams:[one]}],KNOWN_TASKS,one.key);
+      check(g.essayRows.length===1 && g.essayParts[0].rate===null,'group');
+      applyExam('oge');
+      const grammar=essay=>buildExam({date:'2026-12-01',results:{_set:true},essay});
+      check(essayReport({exams:[grammar({ГК1:0})]}).grammar===null,'missing grammar');
+      check(essayReport({exams:[grammar({ГК1:3,ГК2:3,ГК3:3,ГК4:3}),grammar({ГК1:0})]}).grammar===12,'full grammar');
+    }""")
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("EGE_CHANNEL", "chrome"))
-        for test in (literature,):
+        for test in (literature,coverage,):
             page = browser.new_page(service_workers="block")
             page.route("**/*", intercept)
             errors = []

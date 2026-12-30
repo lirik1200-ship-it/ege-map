@@ -2133,6 +2133,11 @@ const partCovered=(exam,tasks)=>exam.isSet
   ? tasks.every(t=>exam.scores[t]!==undefined)
   : tasks.some(t=>exam.scores[t]!==undefined);
 
+function checkedSum(essay,keys){
+  return keys.length && keys.every(k=>essay[k]!==undefined)
+    ? keys.reduce((sum,k)=>sum+essay[k],0) : null;
+}
+
 function buildExam(raw){
   const profile=EXAMS[state.exam]||EXAMS.ege;
   const date=parseDate(raw.date||raw.exam_date);
@@ -2160,13 +2165,11 @@ function buildExam(raw){
   const essaySum=CRITERIA_KEYS.reduce((s,k)=>s+(essay[k]||0),0);
 
   // задания, которые складываются из критериев (сочинение, изложение)
-  // В наборе заданий сочинение считается заданием, только если проверены все его
-  // критерии, — иначе неполная сумма выглядела бы как потеря баллов.
   const isSet=Boolean(raw.results && raw.results[SET_MARK]);
   KNOWN_TASKS.filter(t=>EGE_TOPICS[t].derived).forEach(t=>{
     const keys=CRITERIA_KEYS.filter(k=>ESSAY_CRITERIA[k].task===t);
-    const ok=isSet ? keys.length && keys.every(k=>essay[k]!==undefined) : keys.some(k=>essay[k]!==undefined);
-    if(ok) scores[t]=keys.reduce((s,k)=>s+(essay[k]||0),0);
+    const sum=checkedSum(essay,keys);
+    if(sum!==null) scores[t]=sum;
   });
 
   if(!Object.keys(scores).length && !hasEssay) return null;
@@ -2434,7 +2437,7 @@ function essayReport(student){
     return {key,meta,values,possible,scored,attempts:seen.length,lost:possible-scored,rate:possible?scored/possible:0};
   }).filter(r=>r.attempts>0);
   const totals = hasCriteria
-    ? exams.map(ex=>CRITERIA_KEYS.reduce((s,k)=>s+(ex.essay[k]||0),0))
+    ? exams.map(ex=>checkedSum(ex.essay,CRITERIA_KEYS)).filter(v=>v!==null)
     : exams.map(ex=>ex.primary);
 
   // Каждая часть работы считается отдельно
@@ -2464,23 +2467,20 @@ function essayReport(student){
   const blocks=ESSAY_BLOCKS.map(b=>{
     const keys=CRITERIA_KEYS.filter(k=>ESSAY_CRITERIA[k].block===b);
     const max=blockMax(b);
-    const values=exams.map(ex=>keys.reduce((s,k)=>s+(ex.essay[k]||0),0));
-    const last=values[values.length-1];
-    const avg=Math.round(values.reduce((a,c)=>a+c,0)/values.length*10)/10;
-    const possible=values.length*max;
-    const scored=values.reduce((a,c)=>a+c,0);
-    return {block:b, keys, max, values, last, avg,
-      delta: values.length>1 ? last-values[values.length-2] : null,
-      rate: possible ? scored/possible : 0,
-      lastRate: max ? last/max : 0};
-  });
+    const values=exams.map(ex=>checkedSum(ex.essay,keys));
+    const stats=partFrom(b,values,max);
+    return {block:b, max, values, last:null, avg:null, delta:null, rate:null, lastRate:null,
+      ...stats, keys, isTest:false};
+  }).filter(b=>rows.some(r=>r.meta.block===b.block));
   if(testPart) blocks.unshift(testPart);
   if(groupParts.length) blocks.unshift(...groupParts);
-  return {exams,rows,totals,blocks,hasCriteria,
-    last:totals[totals.length-1],
-    avg:Math.round(totals.reduce((a,b)=>a+b,0)/totals.length*10)/10,
+  const grammar=state.exam==="oge" ? exams.map(ex=>checkedSum(ex.essay,OGE_GRAMMAR_KEYS)).filter(v=>v!==null) : [];
+  return {exams,rows,totals,blocks,hasCriteria,grammar:grammar.at(-1)??null,
+    completeBlocks:blocks.filter(b=>b.last!==null),
+    last:totals.at(-1)??null,
+    avg:totals.length?Math.round(totals.reduce((a,b)=>a+b,0)/totals.length*10)/10:null,
     delta:totals.length>1?totals[totals.length-1]-totals[totals.length-2]:null,
-    count:exams.length};
+    count:totals.length};
 }
 function forecast(student,report){
   const e=fullExams(student), n=e.length, last=e[n-1];
@@ -2691,10 +2691,10 @@ function groupReport(students,taskNumbers,examKey){
     const values=[];
     entries.forEach(({student,exam})=>{
       if(!exam.hasEssay) return;
-      if(!keys.some(k=>exam.essay[k]!==undefined)) return;
-      values.push({code:student.code, value:keys.reduce((s,k)=>s+(exam.essay[k]||0),0)});
+      const value=checkedSum(exam.essay,keys);
+      if(value!==null) values.push({code:student.code,value});
     });
-    if(!values.length) return null;
+    if(!values.length) return essayRows.some(r=>r.meta.block===block)?{block,keys,max,count:0,rate:null}:null;
     const scored=values.reduce((s,v)=>s+v.value,0);
     const nums=values.map(v=>v.value);
     const sorted=[...values].sort((a,b)=>a.value-b.value);
@@ -5267,9 +5267,9 @@ function renderGroup(){
         <div class="bg-white rounded-2xl shadow-soft p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
           <div class="flex items-baseline justify-between gap-2 mb-3">
             <h2 class="font-display font-bold text-lg">${escHtml(part.block)}</h2>
-            <span class="font-mono font-bold text-lg tnum ${pc<50?"text-rose-600":""}">${pc}%</span>
+            ${part.rate!==null?`<span class="font-mono font-bold text-lg tnum ${pc<50?"text-rose-600":""}">${pc}%</span>`:""}
           </div>
-          <div class="h-2 rounded-full bg-gray-100 overflow-hidden mb-5"><div class="h-full rounded-full ${barColor(pc)}" style="width:${pc}%"></div></div>
+          ${part.rate!==null?`<div class="h-2 rounded-full bg-gray-100 overflow-hidden mb-5"><div class="h-full rounded-full ${barColor(pc)}" style="width:${pc}%"></div></div>`:""}
           <div class="space-y-2.5">
             ${part.isTest?(()=>{
               const partTasks=part.tasks||(TEST_BLOCK?TEST_BLOCK.tasks:[]);
@@ -5422,6 +5422,10 @@ function groupReportText(g,examLabel,groupName){
   if(g.essayParts.length){
     lines.push(``,`Разбор по частям работы:`);
     g.essayParts.forEach(part=>{
+      if(part.rate===null){
+        g.essayRows.filter(r=>r.meta.block===part.block).forEach(r=>lines.push(`  ${r.key} — ${Math.round(r.rate*100)}%.`));
+        return;
+      }
       const w=part.weakest;
       lines.push(`  ${part.block} — ${Math.round(part.rate*100)}% (средний ${part.avg} из ${part.max}, разброс ${part.min}–${part.max_value}).${w?` Слабее всего ${w.key} — ${w.title}.`:""}`);
     });
@@ -5545,10 +5549,10 @@ function groupReportDocument(g,examLabel,images,groupName){
 
 ${g.essayParts.length?`
 <h2>Разбор по частям работы</h2>
-<table>
+${g.essayParts.some(p=>p.rate!==null)?`<table>
   <thead><tr><th>Часть работы</th><th class="num">Максимум</th><th class="num">Средний</th><th class="num">Разброс</th><th class="num">Выполнение</th></tr></thead>
   <tbody>
-    ${g.essayParts.map(part=>{
+    ${g.essayParts.filter(p=>p.rate!==null).map(part=>{
       const pc=Math.round(part.rate*100);
       return `<tr>
         <td><b>${escHtml(part.block)}</b></td>
@@ -5558,7 +5562,7 @@ ${g.essayParts.length?`
         <td class="num ${pc<50?"low":""}">${pc}%</td>
       </tr>`;}).join("")}
   </tbody>
-</table>
+</table>`:""}
 
 ${g.essayParts.map(part=>{
   const rows=part.isTest?[]:g.essayRows.filter(r=>r.meta.block===part.block);
@@ -5916,16 +5920,16 @@ function essayMarkup(essay){
   <div class="bg-white rounded-2xl shadow-soft p-5 sm:p-6 mb-6">
     <div class="flex flex-wrap items-baseline justify-between gap-2 mb-5">
       <h2 class="font-display font-bold text-lg">${escHtml(EXAMS[state.exam].essayTitle)}</h2>
-      <span class="text-xs text-ink-500">${essay.count} ${plural(essay.count,"проверенная работа","проверенные работы","проверенных работ")}</span>
+      ${essay.count?`<span class="text-xs text-ink-500">${essay.count} ${plural(essay.count,"проверенная работа","проверенные работы","проверенных работ")}</span>`:""}
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-5">
-      <div class="bg-paper rounded-xl p-4">
-        <div class="text-xs text-ink-500 mb-2">${essay.hasCriteria?"Все критерии":"Вся работа"}</div>
+      ${essay.count?`<div class="bg-paper rounded-xl p-4">
+        <div class="text-xs text-ink-500 mb-2">${essay.hasCriteria?"Все критерии за последнюю полную проверку":"Вся работа"}</div>
         <div class="font-mono font-bold text-2xl tnum">${essay.last} <span class="text-ink-300 text-base">/ ${essay.hasCriteria?ESSAY_MAX:MAX_PRIMARY}</span></div>
         <div class="mt-2">${trendMarkup(essay.delta)}</div>
-      </div>
-      ${essay.blocks.map(b=>{
+      </div>`:""}
+      ${essay.completeBlocks.map(b=>{
         const pc=Math.round(b.lastRate*100);
         return `
         <div class="bg-paper rounded-xl p-4">
@@ -5938,8 +5942,8 @@ function essayMarkup(essay){
 
     ${worst?`<p class="text-sm text-ink-700 mb-5">Слабее всего идёт <span class="font-semibold">${escHtml(worst.key)} — ${escHtml(worst.meta.title)}</span> из части «${escHtml(worst.meta.block)}»: набрано ${Math.round(worst.rate*100)}% от возможного.</p>`:""}
 
-    ${state.exam==="oge"?`<div class="bg-amber-50 text-amber-800 rounded-xl p-3 text-xs leading-relaxed mb-4">
-      Сумма по ГК1–ГК4 в последней работе — <b>${essay.rows.filter(r=>["ГК1","ГК2","ГК3","ГК4"].includes(r.key)).reduce((s,r)=>s+(r.values[r.values.length-1]||0),0)} из 12</b>.
+    ${essay.grammar!==null?`<div class="bg-amber-50 text-amber-800 rounded-xl p-3 text-xs leading-relaxed mb-4">
+      Сумма по ГК1–ГК4 за последнюю полную проверку грамотности — <b>${essay.grammar} из 12</b>.
       Для отметки «4» нужно не менее 6 баллов, для «5» — не менее 9, иначе отметка снижается.
     </div>`:""}
     ${(()=>{
@@ -5971,7 +5975,7 @@ function essayMarkup(essay){
             return `
             <tr class="bg-paper">
               <th class="sticky left-0 z-10 bg-paper px-4 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-ink-700">${escHtml(b.block)} · максимум ${b.max}</th>
-              <td class="px-3 py-2 text-right font-mono text-[11px] tnum font-bold ${b.rate<0.5?"text-rose-600":"text-ink-700"}">${Math.round(b.rate*100)}%</td>
+              <td class="px-3 py-2 text-right font-mono text-[11px] tnum font-bold ${b.rate!==null&&b.rate<0.5?"text-rose-600":"text-ink-700"}">${b.rate===null?"—":Math.round(b.rate*100)+"%"}</td>
               ${b.values.map(v=>`<td class="px-1.5 py-2 text-center font-mono text-[11px] tnum font-bold ${v===null?"text-ink-300":"text-ink-700"}">${v===null?"—":v}</td>`).join("")}
             </tr>
             ${rows.map(r=>{
@@ -6248,6 +6252,10 @@ function drawStudentChart(exams,fc){
 /* =========================================================================
    18. ОТЧЁТ ПО УЧЕНИКУ
    ========================================================================= */
+function essaySummary(essay){
+  return `Последняя полная проверка — ${essay.last} из ${essay.hasCriteria?ESSAY_MAX:MAX_PRIMARY}, средний за ${essay.count} ${plural(essay.count,"работу","работы","работ")} — ${essay.avg}.`;
+}
+
 function reportText(student,s,fc,weakest,essay){
   const P=EXAMS[state.exam];
   const isMark=P.scale===null;
@@ -6278,8 +6286,10 @@ function reportText(student,s,fc,weakest,essay){
   });
   if(essay){
     const w=[...essay.rows].filter(r=>r.lost>0).sort((a,b)=>a.rate-b.rate)[0];
-    lines.push(``,`${P.essayTitle}: последняя работа ${essay.last} из ${essay.hasCriteria?ESSAY_MAX:MAX_PRIMARY}, средний за ${essay.count} ${plural(essay.count,"работу","работы","работ")} — ${essay.avg}.`);
-    essay.blocks.forEach(b=>lines.push(`  ${b.block} — ${b.last} из ${b.max} в последней работе, средний ${b.avg}, за всё время ${Math.round(b.rate*100)}%.`));
+    lines.push("",P.essayTitle);
+    if(essay.count) lines.push(essaySummary(essay));
+    essay.completeBlocks.forEach(b=>lines.push(`  ${b.block} — ${b.last} из ${b.max} за последнюю полную проверку, средний ${b.avg}, за всё время ${Math.round(b.rate*100)}%.`));
+    if(essay.count<essay.exams.length) essay.rows.forEach(r=>lines.push(`  ${r.key} — ${r.values.filter(v=>v!==undefined).at(-1)} из ${r.meta.max} за последнюю проверку критерия.`));
     if(w) lines.push(`Основная потеря — ${w.key} (${w.meta.title}), ${Math.round(w.rate*100)}% от возможного. ${w.meta.review}`);
   }
   lines.push(``,`Ориентир: ${EXAMS[state.exam].passNote}.`);
@@ -6429,11 +6439,11 @@ ${exams.some(e=>e.isSet)?`<p class="hint">«Набор заданий» — со
   </tbody>
 </table>
 ${essay?`<h2>${escHtml(EXAMS[state.exam].essayTitle)}</h2>
-<p style="font-size:14px">Последняя работа — ${essay.last} из ${essay.hasCriteria?ESSAY_MAX:MAX_PRIMARY}, средний за ${essay.count} ${plural(essay.count,"работу","работы","работ")} — ${essay.avg}.</p>
-<table class="grid">
+${essay.count?`<p style="font-size:14px">${essaySummary(essay)}</p>`:""}
+${essay.completeBlocks.length?`<table class="grid">
   <thead><tr><th>Часть работы</th><th class="num">Последняя</th><th class="num">Максимум</th><th class="num">Средний</th><th class="num">За всё время</th></tr></thead>
   <tbody>
-    ${essay.blocks.map(b=>{
+    ${essay.completeBlocks.map(b=>{
       const pc=Math.round(b.rate*100);
       return `<tr>
         <td><b>${escHtml(b.block)}</b></td>
@@ -6443,7 +6453,7 @@ ${essay?`<h2>${escHtml(EXAMS[state.exam].essayTitle)}</h2>
         <td class="num ${pc<50?"low":""}">${pc}%</td>
       </tr>`;}).join("")}
   </tbody>
-</table>
+</table>`:""}
 ${essay.rows.length?`<table class="grid">
   <thead>
     <tr>
@@ -6460,8 +6470,8 @@ ${essay.rows.length?`<table class="grid">
       return `
       <tr style="background:#F3F4F6">
         <td colspan="3"><b>${escHtml(b.block)}</b> · максимум ${b.max}</td>
-        ${b.values.map(v=>`<td class="c">${v}</td>`).join("")}
-        <td class="num ${bp<50?"low":""}"><b>${bp}%</b></td>
+        ${b.values.map(v=>`<td class="c">${v??"—"}</td>`).join("")}
+        <td class="num ${b.rate!==null&&bp<50?"low":""}"><b>${b.rate===null?"—":bp+"%"}</b></td>
       </tr>
       ${rows.map(r=>{
         const pc=Math.round(r.rate*100);
