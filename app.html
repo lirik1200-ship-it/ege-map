@@ -7572,6 +7572,39 @@ const askEmpty=({text,zero,back})=>new Promise(resolve=>{
   modal.querySelector("[data-ans]").focus();
 });
 
+function scoreError(value,max){
+  if(!/^[0-9]+$/.test(value)) return `Введите целое число от 0 до ${max}.`;
+  if(Number(value)>max) return `Максимум — ${max}.`;
+  return "";
+}
+
+function importColumns(header,profile){
+  const map={code:-1,date:-1,group:-1,tasks:{},criteria:{}};
+  const seen=new Map();
+  const normalize=h=>h.toUpperCase().replace(/\s+/g,"").replace(/K/g,"К").replace(/^К0+(\d+)$/,"К$1");
+  const criteria=new Map(Object.keys(profile.criteria).map(k=>[normalize(k),k]));
+  for(const [i,h] of header.entries()){
+    if(!h) continue;
+    const low=h.toLowerCase(), criterion=criteria.get(normalize(h));
+    const task=low.match(/^(?:задание|task|з)?\s*№?\s*(\d+)/);
+    let id="other:"+low;
+    if(/^(код|code|ученик|id)/.test(low)) id="code";
+    else if(/^(дата|date)/.test(low)) id="date";
+    else if(/^(класс|группа|group|class)/.test(low)) id="group";
+    else if(criterion) id="criterion:"+criterion;
+    else if(task) id="task:"+Number(task[1]);
+    if(seen.has(id)) return {error:`Столбец «${h}» повторяется в позициях ${seen.get(id)+1} и ${i+1}. Оставьте один столбец.`};
+    seen.set(id,i);
+    if(["code","date","group"].includes(id)) map[id]=i;
+    else if(criterion) map.criteria[criterion]=i;
+    else if(task){
+      const n=Number(task[1]);
+      if(profile.tasks[n]&&!profile.tasks[n].derived) map.tasks[n]=i;
+    }
+  }
+  return {map};
+}
+
 function parseImportText(text,nums){
   const clean=text.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
   const lines=clean.split("\n").filter(l=>l.trim()!=="");
@@ -7581,27 +7614,8 @@ function parseImportText(text,nums){
   const header=splitCsvLine(lines[0],delim).map(h=>h.replace(/^"|"$/g,"").trim());
   const shown=header.slice(0,8).join(" | ");
 
-  const map={code:-1,date:-1,group:-1,tasks:{},criteria:{}};
-  header.forEach((h,i)=>{
-    const low=h.toLowerCase();
-    if(map.code<0 && /^(код|code|ученик|id)/.test(low)){ map.code=i; return; }
-    if(map.date<0 && /^(дата|date)/.test(low)){ map.date=i; return; }
-    if(map.group<0 && /^(класс|группа|group|class)/.test(low)){ map.group=i; return; }
-    const critKey=h.replace(/\s+/g,"").replace(/[Kkк]/g,"К");
-    if(ESSAY_CRITERIA[critKey]){ map.criteria[critKey]=i; return; }
-    const crit=h.match(/^[КKкk]\s*(\d{1,2})$/);
-    if(crit){
-      const key="К"+parseInt(crit[1],10);
-      if(ESSAY_CRITERIA[key]) map.criteria[key]=i;
-      return;
-    }
-    const num=low.match(/\d+/);
-    if(num && /^(\d+|задание|task|з)/.test(low)){
-      const n=parseInt(num[0],10);
-      if(EGE_TOPICS[n]&&!EGE_TOPICS[n].derived) map.tasks[n]=i;
-    }
-  });
-
+  const {map,error}=importColumns(header,EXAMS[state.exam]);
+  if(error) return {error,headers:shown};
   if(map.code<0) return {error:"Не найден столбец с кодом ученика. Первый столбец должен называться «код».",headers:shown};
   if(map.date<0) return {error:"Не найден столбец с датой пробника. Второй столбец должен называться «дата».",headers:shown};
   if(!Object.keys(map.tasks).length && !Object.keys(map.criteria).length)
@@ -7633,20 +7647,16 @@ function parseImportText(text,nums){
     if(!d) row.issues.push("дата не распознана");
     else row.date=isoDate(d);
 
-    Object.entries(map.tasks).forEach(([task,col])=>{
-      const v=toNumber(cells[col]);
-      if(v===null) return;
-      const max=maxScoreFor(+task);
-      if(v<0||v>max){ row.issues.push(`задание ${task} — балл вне диапазона 0…${max}`); return; }
-      row.results[task]=v;
-    });
-    Object.entries(map.criteria).forEach(([key,col])=>{
-      const v=toNumber(cells[col]);
-      if(v===null) return;
-      const max=ESSAY_CRITERIA[key].max;
-      if(v<0||v>max){ row.issues.push(`${key} — балл вне диапазона 0…${max}`); return; }
-      row.essay[key]=v;
-    });
+    if(cells.slice(header.length).some(Boolean)) row.issues.push("есть данные за пределами заголовка");
+    const readScore=(col,target,key,max,label)=>{
+      const value=cells[col];
+      if(!value) return;
+      const error=scoreError(value,max);
+      if(error) row.issues.push(`${label}. ${error}`);
+      else target[key]=Number(value);
+    };
+    Object.entries(map.tasks).forEach(([task,col])=>readScore(col,row.results,task,maxScoreFor(+task),`Задание ${task}`));
+    Object.entries(map.criteria).forEach(([key,col])=>readScore(col,row.essay,key,ESSAY_CRITERIA[key].max,key));
     Object.keys(row.essay).forEach(key=>{
       if(row.essay[key]<=0) return;
       const reason=criterionZeroReason(key,row.essay);
@@ -7779,20 +7789,35 @@ function openImportItem(it){
   }
   renderImportPreview(parsed,name);
 }
+let importRequest=0;
 function readImportFile(file){
+  const request=++importRequest;
   const box=$("#import-result");
+  box.replaceChildren();
+  window.__importBook=null;
+  renderImportBook();
   const isXlsx=/\.xlsx$/i.test(file.name);
   const okExt=isXlsx||/\.(csv|tsv|txt)$/i.test(file.name);
   if(!okExt){ box.innerHTML=`<div class="bg-white rounded-2xl shadow-soft p-5 text-sm text-rose-600">Такой формат не подходит (расширение «${escHtml(file.name.split(".").pop()||"")}»). Загрузите файл Excel (.xlsx) или CSV.</div>`; return; }
   if(file.size>5*1024*1024){ box.innerHTML=`<div class="bg-white rounded-2xl shadow-soft p-5 text-sm text-rose-600">Файл слишком большой (${(file.size/1024/1024).toFixed(1)} МБ, максимум 5 МБ). Похоже, это не таблица с баллами — проверьте файл.</div>`; return; }
   const reader=new FileReader();
-  reader.onerror=()=>{ box.innerHTML=`<div class="bg-white rounded-2xl shadow-soft p-5 text-sm text-rose-600">Файл не прочитался. Попробуйте пересохранить его как CSV.</div>`; };
+  reader.onerror=()=>{ if(request!==importRequest) return; box.innerHTML=`<div class="bg-white rounded-2xl shadow-soft p-5 text-sm text-rose-600">Файл не прочитался. Попробуйте пересохранить его как CSV.</div>`; };
   reader.onload=async ()=>{
+    if(request!==importRequest) return;
     let text="";
     if(isXlsx){
       let items;
       try{ items=await xlsxReadBook(reader.result); }
-      catch(e){ box.innerHTML=`<div class="bg-white rounded-2xl shadow-soft p-5 text-sm text-rose-600">Не получилось прочитать файл Excel. Пересохраните его в Excel как «Книга Excel (.xlsx)» или как CSV и загрузите снова.</div>`; return; }
+      catch(e){ if(request!==importRequest) return; box.innerHTML=`<div class="bg-white rounded-2xl shadow-soft p-5 text-sm text-rose-600">Не получилось прочитать файл Excel. Пересохраните его в Excel как «Книга Excel (.xlsx)» или как CSV и загрузите снова.</div>`; return; }
+      if(request!==importRequest) return;
+      for(const item of items){
+        const header=splitCsvLine(item.text.split("\n",1)[0],";");
+        const {error}=importColumns(header,EXAMS[item.examId]||EXAMS[state.exam]);
+        if(error){
+          box.innerHTML=`<div class="bg-white rounded-2xl shadow-soft p-5 text-sm text-rose-600">Лист «${escHtml(item.sheet)}». ${escHtml(error)}</div>`;
+          return;
+        }
+      }
       const filled=items.filter(i=>i.count>0);
       if(!filled.length){ window.__importBook=null; renderImportBook(); box.innerHTML=`<div class="bg-white rounded-2xl shadow-soft p-5 text-sm text-rose-600">В файле нет заполненных строк: внесите баллы под строкой «#максимум».</div>`; return; }
       window.__importBook={file:file.name,items:filled};

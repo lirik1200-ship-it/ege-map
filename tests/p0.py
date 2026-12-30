@@ -85,10 +85,47 @@ def coverage(page):
     }""")
 
 
+def imports(page):
+    page.evaluate(r"""() => {
+      switchExam('ege'); route('screen-import');
+      const check=(v,msg)=>{if(!v)throw Error(msg)};
+      const read=(h,v)=>parseImportText('код;дата;'+h+'\nА-1;01.12.2026;'+v);
+      for(const v of ['0,5','1/2','1?','-1','1.0','+1','1e0','2','нет']){
+        const row=read('1;К1;2',v+';'+v+';1').rows[0];
+        check(row.issues.length===2 && row.results[1]===undefined && row.essay.К1===undefined,v);
+      }
+      const row=read('1;К1;2','0;0;').rows[0];
+      check(!row.issues.length && row.results[1]===0 && row.essay.К1===0 && row.results[2]===undefined,'zero');
+      for(const h of ['1;1','1;№ 1','1;задание 1','К1;K1','код;1','дата;1','класс;группа;1'])
+        check(read(h,'1;0').error.includes('повторяется'),h);
+      for(const id of Object.keys(EXAMS)){
+        const {tasks,crit}=examImportSpec(id);
+        const cols=importColumns(['код','класс','дата',...tasks.map(String),...crit],EXAMS[id]);
+        check(!cols.error && Object.keys(cols.map.criteria).length===crit.length && Object.keys(cols.map.tasks).length===tasks.length,id);
+      }
+    }""")
+    upload = lambda text: page.locator('#file-input').set_input_files({
+        "name":"test.csv", "mimeType":"text/csv", "buffer":text.encode()})
+    upload("код;дата;1\nА-1;01.12.2026;1?\nА-2;01.12.2026;0")
+    page.wait_for_selector('#do-import:enabled')
+    assert "целое число" in page.locator('#import-result').inner_text()
+    upload("код;дата;1;1\nА-1;01.12.2026;0;1")
+    page.wait_for_selector('#import-result:has-text("повторяется")')
+    assert not page.locator('#do-import').count()
+    page.evaluate("""() => {
+      const sheet=(name,head)=>({name,data:'<worksheet><sheetData>'+[head,['А-1','01.12.2026','1','0']].map((row,i)=>
+        '<row r="'+(i+1)+'">'+row.map((v,j)=>'<c r="'+xlsxCol(j)+(i+1)+'" t="inlineStr"><is><t>'+v+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>'});
+      const blob=xlsxPackSheets([sheet('Баллы',['код','дата','1','2']),sheet('Биология',['код','дата','1','№1'])],XLSX_STYLES);
+      readImportFile(new File([blob],'test.xlsx'));
+    }""")
+    page.wait_for_selector('#import-result:has-text("Биология"):has-text("повторяется")')
+    assert not page.locator('#do-import,[data-book-item]').count()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("EGE_CHANNEL", "chrome"))
-        for test in (literature,coverage,):
+        for test in (literature,coverage,imports,):
             page = browser.new_page(service_workers="block")
             page.route("**/*", intercept)
             errors = []
