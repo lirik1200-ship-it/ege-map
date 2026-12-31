@@ -1,5 +1,7 @@
 """Offline regression checks. Run python3 tests/p0.py with Chrome and Playwright."""
 import os
+import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
@@ -169,10 +171,74 @@ def entry(page):
     assert page.evaluate("state.students[0].exams[0].scores")=={"1":0,"2":1}
 
 
+def kim(page):
+    widget = (ROOT / 'widget.html').read_text()
+    profiles = json.loads(re.search(r'var P=(\{.*?\}), C=window',widget)[1])
+    page.evaluate(r"""async profiles=>{
+      const check=(v,msg)=>{if(!v)throw Error(msg)};
+      const max = obj => Object.fromEntries(Object.entries(obj).filter(([,v])=>!v.derived).map(([k,v])=>[k,v.max]));
+      const full = () => ({date:'2026-12-01',results:max(EGE_TOPICS),essay:max(ESSAY_CRITERIA)});
+      for(const [id,p] of Object.entries(EXAMS)){
+        applyExam(id);
+        const cal=profiles[EXAM_FAMILY[id]][p.subjectId], raw=full();
+        check(cal.max===p.maxPrimary && buildExam(raw).primary===p.maxPrimary,id+' max');
+        for(let i=0;i<=p.maxPrimary;i++){
+          const expected=cal.s?.[i]??cal.m.find(([m,a,b])=>i>=a&&i<=b)[0];
+          check(p.score(i,raw.essay,raw.results).value===expected,id+' '+i);
+        }
+      }
+      applyExam('oge');
+      const exam=buildExam(full());
+      check(exam.primary===38 && exam.scores[13]===8 && exam.secondary===5 && exam.percent===100,'Russian');
+      check([37,38].every(n=>ogeMark(n,exam.essay).mark===5),'top');
+      check(ogeMark(33,{ГК1:3,ГК2:3,ГК3:2}).mark===4 && ogeMark(33,{ГК1:3,ГК2:3,ГК3:3}).mark===5,'grammar');
+      const read=(h,v)=>parseImportText('код;дата;'+h+'\nА-1;01.12.2026;'+v).rows[0];
+      check(!read('СК2','4').issues.length && read('СК2','5').issues.length,'import');
+      const sheets=await xlsxReadBook(await xlsxTemplateBlob('oge').arrayBuffer());
+      const [head,limits]=sheets.find(s=>s.examId==='oge').text.split('\n').map(l=>l.split(';'));
+      check(limits[head.indexOf('СК2')]==='4','Excel');
+      route('screen-entry');renderEntry('');
+      const field=document.querySelector('[data-criterion="СК2"]');
+      check(field.max==='4','form');
+      applyExam('bioege');
+      const raw=full(), current=buildExam(raw);
+      check(current.scores[21]===1 && current.scores[26]===4 && current.primary===57,'bio');
+      check(read('21;26','2;3').issues.length && !read('21;26','1;4').issues.length,'bio import');
+      raw.results[21]=2;raw.results[26]=3;
+      const old=buildExam({...raw,id:'old'}), st={code:'А-1',id:'s',exams:[old]};
+      check(old.primary===57 && old.scores[21]===2 && old.scores[26]===3,'history');
+      check(weaknessReport(st,[21,26]).every(r=>r.rate===1),'analysis');
+      check(essayReport(st).blocks.every(b=>b.last===b.max && b.rate===1),'parts');
+      const both=[st,{id:'t',code:'А-2',exams:[current]}];
+      const g=groupReport(both,KNOWN_TASKS,'last');
+      check(g.rows.every(r=>r.rate===1) && g.essayParts.every(b=>b.rate===1),'class');
+      const file=resultsBook(both,[old],false,null);
+      const xml=await zipText(unzipEntries(await file.arrayBuffer())['xl/worksheets/sheet1.xml']);
+      check(xml.includes('1–2') && xml.includes('3–4') && xml.includes('SUM(X4:X5)/3'),'mixed Excel');
+      const set=buildExam({results:{21:2,26:3,_set:true}});
+      check(set.setMax===5 && set.primary===5,'set');
+      __db.students.push({id:'s',name:'А-1',exam_type:'bioege'});
+      __db.exams.push({id:'old',student_id:'s',exam_date:raw.date,results:raw.results,essay:{}});
+      await reloadData();
+      renderEntry('s',state.students[0].exams[0]);
+    }""", profiles)
+    assert page.locator('input[data-task="21"]').input_value()=="2"
+    assert page.locator('input[data-task="26"]').input_value()=="3"
+    assert page.locator("#entry-save").is_enabled()
+    page.locator('input[data-task="1"]').fill("0")
+    page.locator("#entry-save").click()
+    page.wait_for_function("__db.exams[0].results[1]===0 && state.screen!=='screen-entry'")
+    assert page.evaluate("__db.exams[0].results[21]===2 && __db.exams[0].results[26]===3")
+    page.evaluate("route('screen-entry')")
+    page.evaluate("renderEntry('s')")
+    page.locator('input[data-task="21"]').fill("2")
+    assert page.locator("#entry-save").is_disabled()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("EGE_CHANNEL", "chrome"))
-        for test in (literature,coverage,imports,entry,):
+        for test in (literature,coverage,imports,entry,kim,):
             page = browser.new_page(service_workers="block")
             page.route("**/*", intercept)
             errors = []

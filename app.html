@@ -793,7 +793,7 @@ const EGE_SCALE = [
   52,54,55,57,58,60,61,63,64,66,67,69,70,72,73,75,78,81,83,86,89,91,94,97,100
 ];
 
-/* --- ОГЭ, русский язык: 13 заданий, 37 первичных, отметка 2–5 --------- */
+/* --- ОГЭ 2027, русский язык: 13 заданий, 38 первичных, отметка 2–5 --------- */
 const OGE_TASKS = {
   1:{max:6,derived:true,title:"Сжатое изложение",review:"Повторить приёмы сжатия — исключение, обобщение, упрощение — и работу с микротемами. Обратить внимание на то, что нужно передать все микротемы и применить сжатие на протяжении всего текста, а объём должен быть не менее 70 слов."},
   2:{max:1,title:"Синтаксический анализ предложений",review:"Повторить грамматическую основу, типы сказуемых, односоставные предложения и осложнение простого предложения. Обратить внимание на составное именное сказуемое и на предложения, где подлежащее выражено не именительным падежом."},
@@ -807,7 +807,7 @@ const OGE_TASKS = {
   10:{max:1,title:"Смысловой анализ текста",review:"Повторить приёмы поиска подтверждения в тексте. Обратить внимание на подмену причины и следствия и на добавленные обобщения, которых в тексте нет."},
   11:{max:1,title:"Выразительные средства лексики и фразеологии",review:"Повторить эпитет, метафору, олицетворение, сравнение, гиперболу и фразеологизм. Обратить внимание на различение метафоры и сравнения: в сравнении есть как, будто, словно или творительный падеж."},
   12:{max:1,title:"Лексический анализ слова",review:"Повторить синонимы, антонимы, стилистически окрашенную лексику и фразеологизмы. Обратить внимание на форму слова: выписывать нужно ровно так, как оно стоит в тексте."},
-  13:{max:7,derived:true,title:"Сочинение-рассуждение (13.1, 13.2 или 13.3)",review:"Повторить трёхчастную композицию и требования к примерам. Обратить внимание на то, что нужны два примера именно из прочитанного текста, а объём должен быть не менее 70 слов."}
+  13:{max:8,derived:true,title:"Сочинение-рассуждение (13.1, 13.2 или 13.3)",review:"Повторить трёхчастную композицию и требования к примерам. Обратить внимание на то, что нужны два примера именно из прочитанного текста, а объём должен быть не менее 70 слов."}
 };
 
 const OGE_CRITERIA = {
@@ -815,7 +815,7 @@ const OGE_CRITERIA = {
   "ИК2":{max:2,block:"Изложение",task:1,title:"Сжатие исходного текста",review:"Повторить три приёма сжатия — исключение, обобщение, упрощение. Обратить внимание на то, что приёмы должны работать на протяжении всего текста, а не в одном абзаце."},
   "ИК3":{max:2,block:"Изложение",task:1,title:"Логичность речи",review:"Повторить порядок микротем и переходы между абзацами. Обратить внимание на то, что одна-две логические ошибки снижают балл, а три и более обнуляют критерий."},
   "СК1":{max:1,block:"Сочинение",task:13,title:"Ответ на вопрос",review:"Обратить внимание на формулировку темы: ответ должен быть прямым ответом на поставленный вопрос, а не рассуждением рядом с ним."},
-  "СК2":{max:3,block:"Сочинение",task:13,title:"Наличие примеров",review:"Повторить способы обращения к тексту — цитата, ссылка на номер предложения, пересказ фрагмента. Обратить внимание на то, что три балла даются только за два примера из прочитанного текста, а пример из жизненного опыта стоит один балл."},
+  "СК2":{max:4,block:"Сочинение",task:13,title:"Наличие примеров",review:"Приведите два примера из прочитанного текста. Объясните, как каждый из них подтверждает ваш ответ."},
   "СК3":{max:2,block:"Сочинение",task:13,title:"Логичность речи",review:"Повторить типы логических ошибок и связь между тезисом, примерами и выводом. Обратить внимание на то, что вывод должен отвечать заявленному тезису."},
   "СК4":{max:1,block:"Сочинение",task:13,title:"Композиционная стройность",review:"Повторить трёхчастную композицию: тезис, аргументация, вывод. Обратить внимание на абзацное членение — без него балл не ставится."},
   "ГК1":{max:3,block:"Грамотность",title:"Орфографические нормы",review:"Повторить слабые орфограммы по личной статистике заданий 6 и 7. Обратить внимание на то, что три-четыре ошибки снижают критерий до одного балла, а пять и более обнуляют его."},
@@ -825,12 +825,12 @@ const OGE_CRITERIA = {
   "ФК1":{max:1,block:"Грамотность",title:"Фактическая точность речи",review:"Повторить проверку имён, названий и содержания исходного текста. Обратить внимание на то, что одна фактическая ошибка обнуляет критерий."}
 };
 
-// Официальная федеральная шкала ОГЭ 2026 с условиями по грамотности
+// Пороги ОГЭ 2026 и требования к грамотности, максимум по КИМ 2027
 const OGE_MARK_SCALE = [
   {mark:2, from:0,  to:14, grammar:0},
   {mark:3, from:15, to:25, grammar:0},
   {mark:4, from:26, to:32, grammar:6},
-  {mark:5, from:33, to:37, grammar:9}
+  {mark:5, from:33, to:38, grammar:9}
 ];
 const OGE_GRAMMAR_KEYS = ["ГК1","ГК2","ГК3","ГК4"];
 
@@ -1781,11 +1781,11 @@ const EXAMS = {
   oge:{
     id:"oge", label:"ОГЭ", short:"Рус · ОГЭ", grade:"9 класс", subject:"Русский язык", subjectId:"rus",
     fullName:"ОГЭ по русскому языку",
-    maxPrimary:37, tasks:OGE_TASKS, criteria:OGE_CRITERIA,
+    maxPrimary:38, tasks:OGE_TASKS, criteria:OGE_CRITERIA,
     blocks:["Изложение","Сочинение","Грамотность"],
     essayTitle:"Изложение и сочинение по критериям",
     scoreWord:"отметка", scoreShort:"отметка", scoreMax:5,
-    chartMax:37, chartLabel:"Первичный балл",
+    chartMax:38, chartLabel:"Первичный балл",
     passValue:15, passNote:"минимум для отметки «3» — 15 первичных баллов",
     profileValue:28, profileNote:"рекомендуемый минимум для профильного класса — 28 баллов",
     buckets:[{label:"отметка 2",test:v=>v<3},{label:"отметка 3",test:v=>v===3},
@@ -1794,7 +1794,7 @@ const EXAMS = {
     score(primary,essay,scores){
       const r=ogeMark(primary,essay);
       return {value:r.mark, text:String(r.mark),
-        percent:Math.round(Math.min(100,primary/37*100)),
+        percent:Math.round(Math.min(100,primary/38*100)),
         passed:r.mark>=3, chart:Math.round(primary),
         grammar:r.grammar, lowered:r.lowered,
         note:r.lowered?`Отметка снижена с «${r.lowered.from}» до «${r.mark}»: за грамотность по ГК1–ГК4 набрано ${r.lowered.grammar} из необходимых ${r.lowered.need}.`:null};
@@ -1830,7 +1830,19 @@ function applyExam(id){
 
 // Задания, за которые баллы вводятся напрямую (без критериев)
 const directTasks = () => KNOWN_TASKS.filter(t=>!EGE_TOPICS[t].derived);
-const maxScoreFor = t => (EGE_TOPICS[t] ? EGE_TOPICS[t].max : 1);
+// В старых работах по биологии 2 балла за № 21 однозначно отличают прежнюю
+// разбалловку. Дату пробника для выбора правил не используем.
+function maxScoreFor(t,exam){
+  if(state.exam==="bioege" && exam?.scores?.[21]===2){
+    if(+t===21) return 2;
+    if(+t===26) return 3;
+  }
+  return EGE_TOPICS[t]?.max??1;
+}
+function maximumLabel(maxima){
+  const distinct=[...new Set(maxima)].sort((a,b)=>a-b);
+  return distinct.length===1?distinct[0]:distinct.join("–");
+}
 const blockMax = b => CRITERIA_KEYS.filter(k=>ESSAY_CRITERIA[k].block===b).reduce((s,k)=>s+ESSAY_CRITERIA[k].max,0);
 
 // Зависимости критериев. Задание 5 ОГЭ по литературе сверено с демоверсиями
@@ -2157,7 +2169,8 @@ function buildExam(raw){
     if(!EGE_TOPICS[n] || EGE_TOPICS[n].derived) return;
     const val=toNumber(v);
     if(val===null) return;
-    scores[n]=Math.max(0,Math.min(maxScoreFor(n),val));
+    // Чтение истории не должно уменьшать сохранённую сумму.
+    scores[n]=profile.id==="bioege" && n===21 && val===2 ? val : Math.max(0,Math.min(maxScoreFor(n),val));
   });
 
   const hasEssay=Object.keys(essay).length>0;
@@ -2180,7 +2193,7 @@ function buildExam(raw){
   // но в тестовый балл, прогноз и динамику не попадают — сумма по неполной
   // работе несравнима с полным вариантом.
   if(isSet){
-    const setMax=Object.keys(scores).filter(t=>!EGE_TOPICS[t].derived).reduce((s,t)=>s+maxScoreFor(+t),0)
+    const setMax=Object.keys(scores).filter(t=>!EGE_TOPICS[t].derived).reduce((s,t)=>s+maxScoreFor(+t,{scores}),0)
       +CRITERIA_KEYS.filter(k=>essay[k]!==undefined).reduce((s,k)=>s+ESSAY_CRITERIA[k].max,0);
     // сочинение/изложение — одно задание, даже если проверены не все критерии
     const essayTasks=KNOWN_TASKS.filter(t=>EGE_TOPICS[t].derived&&CRITERIA_KEYS.some(k=>ESSAY_CRITERIA[k].task===t&&essay[k]!==undefined)).length;
@@ -2395,7 +2408,7 @@ function weaknessReport(student,taskNumbers){
     student.exams.forEach(ex=>{
       const v=ex.scores[task];
       if(v===undefined) return;
-      possible+=maxScoreFor(task); scored+=v; attempts++;
+      possible+=maxScoreFor(task,ex); scored+=v; attempts++;
     });
     return {task,possible,scored,attempts,lost:possible-scored,rate:possible?scored/possible:0};
   }).filter(r=>r.attempts>0);
@@ -2411,7 +2424,7 @@ function classRateForTask(task,classKey){
     st.exams.forEach(ex=>{
       const v=ex.scores[task];
       if(v===undefined) return;
-      seen=true; possible+=maxScoreFor(task); scored+=v;
+      seen=true; possible+=maxScoreFor(task,ex); scored+=v;
     });
     if(seen) students++;
   });
@@ -2459,9 +2472,12 @@ function essayReport(student){
 
   // Группы заданий: у математики это алгебра, геометрия, части и темы
   const groupParts = taskParts ? taskParts.map(part=>{
-    const max=part.tasks.reduce((s,t)=>s+maxScoreFor(t),0);
+    const maxima=exams.map(ex=>part.tasks.reduce((s,t)=>s+maxScoreFor(t,ex),0));
     const values=exams.map(ex=>part.tasks.reduce((s,t)=>s+(ex.scores[t]||0),0));
-    return {...partFrom(part.title,values,max), tasks:part.tasks};
+    const stats=partFrom(part.title,values,maxima.at(-1));
+    stats.rate=values.reduce((s,v)=>s+v,0)/maxima.reduce((s,v)=>s+v,0);
+    if(maxima.length>1 && maxima.at(-1)!==maxima.at(-2)) stats.delta=null;
+    return {...stats,tasks:part.tasks};
   }) : [];
 
   const blocks=ESSAY_BLOCKS.map(b=>{
@@ -2624,7 +2640,7 @@ function groupReport(students,taskNumbers,examKey){
       const v=exam.scores[task];
       byStudent[student.id]=v;
       if(v===undefined) return;
-      const m=maxScoreFor(task);
+      const m=maxScoreFor(task,exam);
       possible+=m; scored+=v;
       if(v<=0) fails.push(student.code); else if(v<m) partial.push(student.code);
     });
@@ -2662,10 +2678,10 @@ function groupReport(students,taskNumbers,examKey){
 
   // Группы заданий по классу: алгебра, геометрия, части и темы у математики
   const groupPartsGroup = (EXAMS[state.exam].taskParts||[]).map(part=>{
-    const max=part.tasks.reduce((s,t)=>s+maxScoreFor(t),0);
-    const values=[];
+    const maxima=[], values=[];
     entries.forEach(({student,exam})=>{
       if(!partCovered(exam,part.tasks)) return;
+      maxima.push(part.tasks.reduce((s,t)=>s+maxScoreFor(t,exam),0));
       values.push({code:student.code, value:part.tasks.reduce((s,t)=>s+(exam.scores[t]||0),0)});
     });
     if(!values.length) return null;
@@ -2677,9 +2693,9 @@ function groupReport(students,taskNumbers,examKey){
       const r=rows.find(x=>x.task===t);
       return r?{key:"№"+t, rate:r.rate, title:(EGE_TOPICS[t]||{}).title||("Задание "+t)}:null;
     }).filter(Boolean).sort((a,b)=>a.rate-b.rate)[0]||null;
-    return {block:part.title, keys:[], max, count:values.length, isTest:true, tasks:part.tasks,
+    return {block:part.title, keys:[], max:maximumLabel(maxima), count:values.length, isTest:true, tasks:part.tasks,
       avg:Math.round(scored/values.length*10)/10,
-      rate:scored/(values.length*max),
+      rate:scored/maxima.reduce((s,v)=>s+v,0),
       min:Math.min(...nums), max_value:Math.max(...nums),
       weakest:weakTask,
       low:sorted.slice(0,3).map(v=>`${v.code} (${v.value})`)};
@@ -5332,7 +5348,7 @@ function renderGroup(){
                 </th>
                 <td class="px-3 py-1.5 text-right font-mono text-xs tnum ${pc<50?"text-rose-600":"text-ink-500"}"><button type="button" aria-expanded="false" aria-label="Что повторить по заданию ${r.task}, выполнено на ${pc}%">${pc}%</button></td>
                 ${g.entries.map(x=>{
-                  const st=cellStyle(r.byStudent[x.student.id],maxScoreFor(r.task));
+                  const st=cellStyle(r.byStudent[x.student.id],maxScoreFor(r.task,x.exam));
                   return `<td class="px-1.5 py-1 text-center"><span class="cell ${st.cls}">${st.text}</span></td>`;}).join("")}
                 ${noExamStudents.map(()=>`<td class="px-1.5 py-1 text-center bg-paper"><span class="text-ink-200">—</span></td>`).join("")}
               </tr>`;}).join("")}
@@ -6118,7 +6134,7 @@ function historyMarkup(student,report,readOnly,classKey){
                        data-rule="${escAttr(compare)}" tabindex="0">${pc}%</span>`}
               </td>
               ${exams.map(ex=>{
-                const st=cellStyle(ex.scores[row.task],maxScoreFor(row.task));
+                const st=cellStyle(ex.scores[row.task],maxScoreFor(row.task,ex));
                 return `<td class="px-1.5 py-1 text-center"><span class="cell ${st.cls}" title="${escAttr(ex.fullLabel+" · "+st.label)}">${st.text}</span></td>`;}).join("")}
             </tr>`;}).join("")}
         </tbody>
@@ -6432,8 +6448,8 @@ ${exams.some(e=>e.isSet)?`<p class="hint">«Набор заданий» — со
       return `<tr>
         <td class="mono">${row.task}</td>
         <td>${escHtml(topic.title)}</td>
-        <td class="num">${maxScoreFor(row.task)}</td>
-        ${exams.map(ex=>reportCell(ex.scores[row.task],maxScoreFor(row.task))).join("")}
+        <td class="num">${maximumLabel(exams.map(ex=>maxScoreFor(row.task,ex)))}</td>
+        ${exams.map(ex=>reportCell(ex.scores[row.task],maxScoreFor(row.task,ex))).join("")}
         <td class="num ${pc<50?"low":""}">${pc}%</td>
       </tr>`;}).join("")}
   </tbody>
@@ -6755,8 +6771,8 @@ function renderEntry(preselectId,editing=null){
         <div class="grid grid-cols-[repeat(auto-fill,minmax(58px,1fr))] gap-2 ${CRITERIA_KEYS.length?"mb-6":""}">
           ${taskFields.map(t=>`
             <label class="block">
-              <span class="block text-[11px] text-ink-500 text-center mb-1 font-mono tnum">${t}${maxScoreFor(t)>1?`<span class="text-ink-300">·${maxScoreFor(t)}</span>`:""}</span>
-              <input type="text" inputmode="numeric" autocomplete="off" max="${maxScoreFor(t)}" data-task="${t}"
+              <span class="block text-[11px] text-ink-500 text-center mb-1 font-mono tnum">${t}${maxScoreFor(t,editing)>1?`<span class="text-ink-300">·${maxScoreFor(t,editing)}</span>`:""}</span>
+              <input type="text" inputmode="numeric" autocomplete="off" max="${maxScoreFor(t,editing)}" data-task="${t}"
                 class="entry-input js-score px-1 py-2 rounded-lg bg-paper border border-gray-200 text-sm focus:border-brand-500 outline-none transition">
             </label>`).join("")}
         </div>`:""}
@@ -6952,7 +6968,7 @@ function renderEntry(preselectId,editing=null){
     const note=$("#entry-note");
     if(entryMode==="set"){
       // максимум набора — только по заполненным клеткам, как и при сохранении
-      const setMax=Object.keys(d.results).reduce((s,t)=>s+maxScoreFor(+t),0)
+      const setMax=Object.keys(d.results).reduce((s,t)=>s+maxScoreFor(+t,editing),0)
         +Object.keys(d.essay).reduce((s,k)=>s+ESSAY_CRITERIA[k].max,0);
       $("#entry-max").textContent="/ "+setMax;
       $("#entry-secondary-row").classList.add("hidden");
@@ -7289,7 +7305,7 @@ function resultsBook(students,dates,all,names){
   const spec=examImportSpec(state.exam), {tasks,crit}=spec;
   const isMark=spec.p.scale===null,score=isMark?"Отметка":"Тестовый балл";
   const group=classKeyTitle(state.currentClass), sheets=[];
-  const maxes=[...tasks.map(spec.maxT),...crit.map(spec.maxC)];
+  const maximaFor=exam=>[...tasks.map(t=>maxScoreFor(t,exam)),...crit.map(spec.maxC)];
   const label=i=>names?.[i]||students[i].code;
   const cell=(r,i,value,style=6,formula="")=>{
     const ref=xlsxCol(i)+r;
@@ -7299,6 +7315,8 @@ function resultsBook(students,dates,all,names){
       ` t="inlineStr"><is><t>${xmlEsc(String(value).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,""))}</t></is></c>`);
   };
   function add(name,summary,day){
+    const limits=summary?[]:students.map(st=>maximaFor(snapshotExam(st,day.key)));
+    const maxes=summary?[]:maximaFor(null).map((m,i)=>limits.length?maximumLabel(limits.map(a=>a[i])):m);
     const headers=[names?"Ученик":"Код ученика",...(summary?dates.map(d=>d.fullLabel):["Первичный балл",score,...tasks.map(t=>"№ "+t),...crit])];
     const widths=headers.map((h,i)=>!i?(names?38:24):summary?16:i<3?21:Math.max(9,h.length+4));
     const last=xlsxCol(headers.length-1), rows=[];
@@ -7307,18 +7325,18 @@ function resultsBook(students,dates,all,names){
     row(2,headers.map((v,i)=>cell(2,i,v,!i||(!summary&&i<3)?12:4)),27);
     if(!summary) row(3,["Максимум",spec.p.maxPrimary,spec.p.scoreMax,...maxes].map((x,i)=>cell(3,i,x,5)));
     // 13–15 — ноль, максимум и частичный балл. Пропуски остаются пустыми.
-    function scoreStyle(j,x){
+    function scoreStyle(j,x,i){
       if(summary)return 6;
       if(j<2)return 4;
       if(x==null)return 6;
-      return x===0?13:x===maxes[j-2]?14:15;
+      return x===0?13:x===limits[i][j-2]?14:15;
     }
     const data=students.map((st,i)=>{
       const e=day&&snapshotExam(st,day.key);
       const vals=summary?dates.map(d=>snapshotExam(st,d.key)?.secondary):
         !e?headers.slice(1).map(()=>null):[e.primary,e.secondary,...tasks.map(k=>e.scores[k]),...crit.map(k=>e.essay[k])];
       const r=i+(summary?3:4);
-      row(r,[cell(r,0,label(i),7),...vals.map((x,j)=>cell(r,j+1,x,scoreStyle(j,x),summary?"'"+dates[j].fullLabel+"'!C"+(i+4):""))]);
+      row(r,[cell(r,0,label(i),7),...vals.map((x,j)=>cell(r,j+1,x,scoreStyle(j,x,i),summary?"'"+dates[j].fullLabel+"'!C"+(i+4):""))]);
       return vals;
     });
     const first=summary?3:4,end=first+students.length-1;
@@ -7328,6 +7346,10 @@ function resultsBook(students,dates,all,names){
         const col=xlsxCol(j+1),values=data.map(a=>a[j]).filter(Number.isFinite);
         if(!values.length||pct&&j<2) return cell(r,j+1,null,4);
         const avg=values.reduce((a,b)=>a+b,0)/values.length;
+        if(pct && typeof maxes[j-2]!=="number"){
+          const possible=data.reduce((sum,a,i)=>sum+(Number.isFinite(a[j])?limits[i][j-2]:0),0);
+          return cell(r,j+1,values.reduce((a,b)=>a+b,0)/possible,17,`SUM(${col}${first}:${col}${end})/${possible}`);
+        }
         return cell(r,j+1,pct?avg/maxes[j-2]:avg,pct?17:16,pct?col+(end+1)+"/"+col+"3":"AVERAGE("+col+first+":"+col+end+")");
       })],25);
     };
